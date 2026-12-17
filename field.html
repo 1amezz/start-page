@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start · Field</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b120d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Start">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+:root{--accent:rgb(190,242,60);--accent-rgb:190,242,60;--s:1}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;color:#fff;background:#0b120d;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit}
+.dim{color:rgba(255,255,255,.78)}
+
+/* full-bleed aerial photo */
+.aerial-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#17261b}
+.mosaic{position:absolute;left:50%;top:50%;width:1536px;height:1024px;display:grid;grid-template-columns:repeat(6,256px);transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.8) saturate(1.08) contrast(1.05)}
+.mosaic img{display:block;width:256px;height:256px}
+.mosaic svg{position:absolute;left:0;top:0;width:1536px;height:1024px;overflow:visible}
+.live .aerial-wrap{display:none}
+#map{position:fixed;inset:0;z-index:0;opacity:0;pointer-events:none;background:#0d1a12}
+.live #map{opacity:1;pointer-events:auto}
+.vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(6,12,8,.82) 0%,rgba(6,12,8,.35) 30%,rgba(6,12,8,0) 48%,rgba(6,12,8,0) 56%,rgba(6,12,8,.4) 74%,rgba(6,12,8,.85) 100%),linear-gradient(0deg,rgba(6,12,8,.7) 0%,rgba(6,12,8,0) 28%)}
+.hlpulse{transform-box:fill-box;transform-origin:center;animation:hp 2.6s ease-out infinite}
+@keyframes hp{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.aattr{position:fixed;left:8px;right:8px;bottom:max(5px,env(safe-area-inset-bottom));z-index:6;font-size:10.5px;text-align:center;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+
+/* ui layer */
+.ui{position:relative;z-index:2;pointer-events:none;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 20px 190px;display:flex;flex-direction:column;gap:18px}
+.ui>*,.ui .cols>*{pointer-events:auto}
+.ui .cols>.mid{pointer-events:none}
+.panel{background:rgba(14,21,16,.66);border:1px solid rgba(255,255,255,.11);border-radius:26px;-webkit-backdrop-filter:blur(22px) saturate(140%);backdrop-filter:blur(22px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 20px 50px rgba(0,0,0,.35);padding:20px;transition:border-color .25s,box-shadow .25s}
+.panel:hover{border-color:rgba(var(--accent-rgb),.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 0 24px rgba(var(--accent-rgb),.16),0 20px 50px rgba(0,0,0,.35)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:18px;font-weight:500}
+.ph .t{display:flex;align-items:center;gap:10px}
+.ph svg{flex:none}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700;letter-spacing:.5px}
+.nav{display:flex;gap:6px;padding:6px;border-radius:999px;background:rgba(14,21,16,.66);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.nav button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;background:transparent;color:rgba(255,255,255,.88);font-size:15px;font-weight:500;cursor:pointer}
+.nav button:hover{background:rgba(255,255,255,.1)}
+.nav button[aria-pressed=true]{background:var(--accent);color:#0d130f;font-weight:600;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 0 16px rgba(var(--accent-rgb),.75),0 0 36px rgba(var(--accent-rgb),.4)}
+.tools{display:flex;gap:10px}
+.rbtn{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(14,21,16,.66);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.rbtn:hover{border-color:rgba(var(--accent-rgb),.7);box-shadow:0 0 16px rgba(var(--accent-rgb),.5)}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* layout */
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:1000px){.cols{grid-template-columns:330px minmax(0,1fr) 330px;align-items:start}}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+/* title block */
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:7px;min-height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.3px}
+.tag.lime{background:var(--accent);color:#0d130f;box-shadow:0 0 14px rgba(var(--accent-rgb),.55)}
+.tag.red{background:#c62828;color:#fff}
+.tag i{width:7px;height:7px;border-radius:50%;background:currentColor}
+h1{margin:14px 0 8px;font-size:clamp(36px,3.3vw,44px);line-height:1.04;font-weight:500;letter-spacing:-1.5px}
+.meta{display:flex;flex-wrap:wrap;gap:16px;font-size:14px}
+.meta span{display:inline-flex;align-items:center;gap:7px}
+.locbtn{display:inline-flex;align-items:center;gap:8px;margin-top:16px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(var(--accent-rgb),.7);background:rgba(14,21,16,.66);color:#fff;font-size:14px;font-weight:600;cursor:pointer;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.locbtn[data-state=idle]{background:var(--accent);color:#0d130f;box-shadow:0 0 16px rgba(var(--accent-rgb),.6)}
+.locbtn[data-state=on]{box-shadow:0 0 16px rgba(var(--accent-rgb),.5)}
+.locbtn[data-state=err]{border-color:#ff9a6b;background:rgba(80,30,10,.8);color:#ffe0c8}
+
+/* sky/time card */
+.sky{padding:0;overflow:hidden}
+.skyart{position:relative;height:120px;overflow:hidden;background:linear-gradient(180deg,var(--sky1,#3f8fe0),var(--sky2,#bfe3ff))}
+.skyart svg{position:absolute;left:0;bottom:0;width:100%;height:60px}
+.skyinfo{padding:16px 20px 20px}
+.stars{position:absolute;inset:0;opacity:0;background:radial-gradient(1.6px 1.6px at 12% 22%,#fff,transparent),radial-gradient(1.4px 1.4px at 28% 54%,#fff,transparent),radial-gradient(1.8px 1.8px at 44% 18%,#fff,transparent),radial-gradient(1.4px 1.4px at 58% 46%,#fff,transparent),radial-gradient(1.6px 1.6px at 72% 24%,#fff,transparent),radial-gradient(1.4px 1.4px at 86% 52%,#fff,transparent),radial-gradient(1.8px 1.8px at 93% 14%,#fff,transparent)}
+.body{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%}
+.body.sun{background:radial-gradient(circle,#fff6d6 0 40%,#ffd77a 72%);box-shadow:0 0 30px 10px rgba(255,214,122,.7),0 0 80px 30px rgba(255,190,100,.4)}
+.body.moon{background:radial-gradient(circle at 35% 35%,#fff,#d9deef 60%,#b9c1dd);box-shadow:0 0 24px 8px rgba(200,210,255,.5)}
+.timerow{display:flex;align-items:flex-end;gap:12px;margin-top:14px}
+.ap{font-size:18px;color:rgba(255,255,255,.82);padding-bottom:2px}
+.dm{display:inline-flex;align-items:flex-end;gap:10px;--d:5px;--g:4px}
+.dm .ch{display:grid;gap:var(--g)}
+.dm .ch i{width:var(--d);height:var(--d);border-radius:50%;background:rgba(255,255,255,.07)}
+.dm .ch i.on{background:#fff;box-shadow:0 0 4px rgba(255,255,255,.5)}
+.dm.big{--d:5px;--g:4px;gap:14px}
+
+/* gauge */
+.gwrap{display:flex;align-items:center;gap:14px;margin-top:10px}
+.gauge{position:relative;width:176px;flex:none}
+.gauge svg{display:block;width:176px;height:96px;overflow:visible}
+.gnum{position:absolute;left:0;right:0;bottom:-2px;text-align:center;font-size:34px;font-weight:500;letter-spacing:-1px}
+.gside .n{font-size:28px;font-weight:500;letter-spacing:-.5px}
+.gside .l{font-size:13px;margin-top:4px}
+
+/* activity squares */
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,14px);grid-auto-columns:14px;gap:4px;margin-top:14px}
+.cell{display:block;width:14px;height:14px;border-radius:4px;background:rgba(255,255,255,.12)}
+.cell[data-l="1"]{background:rgba(var(--accent-rgb),.3)}
+.cell[data-l="2"]{background:rgba(var(--accent-rgb),.55)}
+.cell[data-l="3"]{background:rgba(var(--accent-rgb),.8)}
+.cell[data-l="4"]{background:var(--accent);box-shadow:0 0 10px rgba(var(--accent-rgb),.9),0 0 20px rgba(var(--accent-rgb),.45)}
+.cell.today{outline:2px solid #fff;outline-offset:2px}
+.cell.future{visibility:hidden}
+.actrow{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.s2{display:flex;gap:18px}
+.s2 .n{font-size:30px;font-weight:500;letter-spacing:-1px;line-height:1}
+.s2 .l{font-size:12px;margin-top:4px}
+.legend{display:flex;align-items:center;gap:5px;margin-top:14px;font-size:12px}
+.legend .cell{width:12px;height:12px;border-radius:3px}
+
+/* quick links, recent */
+.links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.link{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px 8px 8px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#fff;text-decoration:none;font-size:14px;font-weight:500}
+.link:hover{background:rgba(255,255,255,.12);border-color:rgba(var(--accent-rgb),.6);box-shadow:0 0 14px rgba(var(--accent-rgb),.3)}
+.link .ic{width:36px;height:36px;border-radius:50%;flex:none;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.1)}
+.rec{display:flex;flex-direction:column;margin-top:8px}
+.rec button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 2px;border:0;border-top:1px solid rgba(255,255,255,.1);background:transparent;color:#fff;font-size:15px;text-align:left;cursor:pointer}
+.rec button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec button:hover{text-shadow:0 0 12px rgba(var(--accent-rgb),.95)}
+.ghost{min-height:44px;padding:0 10px;border:0;background:transparent;color:rgba(255,255,255,.85);font-size:13px;cursor:pointer}
+.empty{font-size:14px;margin-top:8px}
+
+/* settings + glowing switches */
+.setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.1)}
+.setting.first{border-top:0}
+.sname{font-size:15px;font-weight:500}
+.sdesc{font-size:12.5px;margin-top:2px;color:rgba(255,255,255,.76)}
+.switch{position:relative;flex:none;width:58px;height:36px;border-radius:18px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.16);cursor:pointer;padding:0;transition:background .25s,box-shadow .25s}
+.switch .k{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .25s}
+.switch[aria-checked=true]{background:linear-gradient(180deg,rgba(var(--accent-rgb),1),rgba(var(--accent-rgb),.8));border-color:rgba(255,255,255,.45);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 1px rgba(var(--accent-rgb),.6),0 0 16px rgba(var(--accent-rgb),.9),0 0 40px rgba(var(--accent-rgb),.55)}
+.switch[aria-checked=true] .k{transform:translateX(22px);box-shadow:0 0 12px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.3)}
+.rowlink{width:100%;background:transparent;border:0;border-top:1px solid rgba(255,255,255,.1);color:#fff;text-align:left;cursor:pointer;font:inherit;min-height:62px}
+.adot{width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent),0 0 20px rgba(var(--accent-rgb),.8)}
+
+/* dock: categories + search */
+.dock{position:fixed;z-index:5;left:50%;bottom:max(28px,calc(env(safe-area-inset-bottom) + 18px));transform:translateX(-50%);width:min(760px,calc(100vw - 24px));display:flex;flex-direction:column;align-items:center;gap:10px}
+@media (min-width:1000px){.dock{width:min(760px,calc(100vw - 2*(330px + 36px + 16px)))}}
+.cats{display:flex;gap:8px;padding:6px;border-radius:999px;background:rgba(14,21,16,.66);border:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
+.cats button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:transparent;color:rgba(255,255,255,.9);font-size:14px;font-weight:500;cursor:pointer}
+.cats button:hover{background:rgba(255,255,255,.12);box-shadow:0 0 14px rgba(var(--accent-rgb),.4)}
+form.bar{width:100%;display:flex;align-items:center;gap:10px;min-height:64px;padding:0 9px 0 22px;border-radius:32px;background:rgba(14,21,16,.72);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);box-shadow:0 20px 50px rgba(0,0,0,.4)}
+form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.8),0 0 24px rgba(var(--accent-rgb),.55),0 20px 50px rgba(0,0,0,.4)}
+.bar input{flex:1;min-width:0;height:60px;background:transparent;border:0;outline:none;color:#fff;font-size:18px;-webkit-appearance:none}
+.bar input::placeholder{color:rgba(255,255,255,.74)}
+.go{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--accent);color:#0d130f;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(var(--accent-rgb),.6)}
+.hintline{font-size:12.5px;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.9);min-height:16px}
+
+/* map controls (only when live) */
+.zoom{position:fixed;z-index:5;display:none;flex-direction:column;gap:8px;right:14px;top:50%;transform:translateY(-50%)}
+.live .zoom{display:flex}
+@media (min-width:1000px){.zoom{right:calc(330px + 36px)}}
+.me{position:relative;width:22px;height:22px}
+.me i{position:absolute;inset:3px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 10px var(--accent),0 0 22px rgba(var(--accent-rgb),.8)}
+.me b{position:absolute;inset:0;border-radius:50%;background:rgba(var(--accent-rgb),.4);animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.leaflet-container{background:#0d1a12;font-family:inherit}
+
+/* appearance sheet */
+.scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,9,6,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sheet{width:min(420px,100%);border-radius:34px;padding:24px 26px 26px;background:rgba(18,26,20,.88);border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px;justify-content:space-between}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+.sw[aria-checked=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 18px var(--c),0 0 38px var(--c)}
+.doneb{width:100%;margin-top:26px;min-height:52px;border:0;border-radius:26px;background:#fff;color:#111;font-size:16px;font-weight:600;cursor:pointer}
+
+@media (max-width:999px){.nav{order:3;width:100%;overflow-x:auto}.nav button{flex:1 0 auto;padding:0 10px;font-size:14px}.cats button{padding:0 12px}.ui{padding-bottom:215px}.dock{bottom:max(34px,calc(env(safe-area-inset-bottom) + 20px))}}
+@media (prefers-reduced-motion:reduce){.hlpulse,.me b{animation:none;opacity:.4}.switch,.switch .k,.panel{transition:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="aerial-wrap" aria-hidden="true">
+  <div class="mosaic" id="aerial">
+    <svg viewBox="0 0 1536 1024">
+      <defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <filter id="halo" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="14"/></filter></defs>
+      <polygon points="800,430 912,432 912,548 798,548" style="fill:rgba(var(--accent-rgb),.12);stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+      <circle cx="856" cy="490" r="34" style="fill:var(--accent)" filter="url(#halo)" opacity=".55"/>
+      <circle class="hlpulse" cx="856" cy="490" r="22" fill="none" style="stroke:var(--accent)" stroke-width="2.5"/>
+      <circle cx="856" cy="490" r="22" fill="rgba(20,26,22,.55)" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <circle cx="856" cy="490" r="9" fill="#fff" style="stroke:var(--accent)" stroke-width="4"/>
+    </svg>
+  </div>
+</div>
+<div id="map" role="region" aria-label="Satellite map of your location"></div>
+<div class="vig"></div>
+
+<div class="ui">
+  <header class="top">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="14" style="fill:var(--accent)"/><path d="M8 20c4-9 11-11 17-9-5 1-9 4-11 11z" fill="#0d130f"/></svg>START</div>
+    <nav class="nav" id="engines" aria-label="Search engine"></nav>
+    <div class="tools">
+      <button class="rbtn" id="rec" type="button" aria-label="Find my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+      <button class="rbtn" id="gear" type="button" aria-label="Appearance" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    </div>
+  </header>
+
+  <div class="cols">
+    <aside class="col">
+      <section aria-label="Greeting">
+        <div class="tags"><span class="tag lime"><i></i><span id="tagEngine">Google</span></span><span class="tag red"><i></i>LIVE</span></div>
+        <h1 id="hello">Good day</h1>
+        <div class="meta dim">
+          <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span id="dateS"></span></span>
+          <span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="timeS"></span></span>
+        </div>
+        <button class="locbtn" id="loc" type="button" data-state="idle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="locText">Show my location</span></button>
+      </section>
+
+      <section class="panel sky" id="sky" aria-label="Local time">
+        <div class="skyart" aria-hidden="true"><div class="stars" id="stars"></div><div class="body sun" id="body"></div>
+          <svg viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0 80V40C80 56 150 20 230 38 300 54 350 30 400 44V80z" fill="#0c1a10" fill-opacity=".6"/><path d="M0 80V52C60 30 110 60 170 44 230 28 290 58 400 36V80z" fill="#0c1a10" fill-opacity=".92"/></svg></div>
+        <div class="skyinfo">
+          <div class="ph"><span class="t">Local time</span></div>
+          <div class="timerow"><div class="dm big" id="dmTime" role="img" aria-label=""></div><div class="ap" id="ap"></div></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Day progress">
+        <div class="ph"><span class="t">Day Progress</span></div>
+        <div class="gwrap">
+          <div class="gauge"><svg viewBox="0 0 220 120" aria-hidden="true"><defs><filter id="gg" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g id="gDim"></g><g id="gLit" filter="url(#gg)"></g></svg><div class="gnum" id="gNum">0%</div></div>
+          <div class="gside"><div class="n" id="gLeft"></div><div class="l dim">left today</div></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Search activity">
+        <div class="ph"><span class="t">Activity</span><span class="dim" style="font-size:12.5px;font-weight:400" id="actSum">Last 12 weeks</span></div>
+        <div class="heat" id="heat" role="img" aria-label="Searches per day for the last 12 weeks"></div>
+        <div class="actrow" style="margin-top:14px"><div class="s2"><div><div class="n" id="actToday">0</div><div class="l dim">Today</div></div><div><div class="n" id="actTotal">0</div><div class="l dim">12 weeks</div></div></div></div>
+        <div class="legend dim" aria-hidden="true">Less <i class="cell" data-l="0"></i><i class="cell" data-l="1"></i><i class="cell" data-l="2"></i><i class="cell" data-l="3"></i><i class="cell" data-l="4"></i> More</div>
+      </section>
+    </aside>
+
+    <div class="mid" aria-hidden="true"></div>
+
+    <aside class="col">
+      <section class="panel" aria-label="Quick links">
+        <div class="ph"><span class="t">Quick Links</span></div>
+        <div class="links" id="links"></div>
+      </section>
+
+      <section class="panel" aria-label="Recent searches">
+        <div class="ph"><span class="t">Recent Searches</span><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
+        <div class="empty dim" id="empty">Your searches will show up here.</div>
+        <div class="rec" id="recent"></div>
+      </section>
+
+      <section class="panel" aria-label="Settings">
+        <div class="ph"><span class="t">Settings</span></div>
+        <div class="setting first"><div><div class="sname" id="n1">Open in new tab</div><div class="sdesc">Results open beside this page</div></div>
+          <button class="switch" id="swNew" type="button" role="switch" aria-checked="false" aria-labelledby="n1"><span class="k"></span></button></div>
+        <div class="setting"><div><div class="sname" id="n2">Remember searches</div><div class="sdesc">Saved only in this browser</div></div>
+          <button class="switch" id="swRemember" type="button" role="switch" aria-checked="true" aria-labelledby="n2"><span class="k"></span></button></div>
+        <div class="setting"><div><div class="sname" id="n3">Find me automatically</div><div class="sdesc">Show the satellite map on open</div></div>
+          <button class="switch" id="swAuto" type="button" role="switch" aria-checked="false" aria-labelledby="n3"><span class="k"></span></button></div>
+        <button class="setting rowlink" id="openAppearance" type="button" aria-haspopup="dialog">
+          <span><span class="sname" style="display:block">Appearance</span><span class="sdesc" style="display:block" id="accName">Lime glow</span></span>
+          <span style="display:flex;align-items:center;gap:12px"><i class="adot"></i><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></span>
+        </button>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="zoom" role="group" aria-label="Map controls">
+  <button class="rbtn" type="button" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="rbtn" type="button" id="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+</div>
+
+<div class="dock">
+  <div class="hintline dim" id="hint" aria-live="polite"></div>
+  <div class="cats" role="group" aria-label="Search by type">
+    <button type="button" data-k="images"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 18l5-5 4 4 3-3 5 5"/></svg>Images</button>
+    <button type="button" data-k="news"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>News</button>
+    <button type="button" data-k="videos"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/></svg>Videos</button>
+    <button type="button" data-k="maps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>Maps</button>
+  </div>
+  <form class="bar" id="bar" action="https://www.google.com/search" method="get" role="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" name="q" id="q" aria-label="Search the web or type an address" placeholder="Search or enter site" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+    <button class="go" type="submit" aria-label="Go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+</div>
+
+<div class="aattr">Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet">
+    <div style="display:flex;align-items:center;justify-content:space-between"><h2 id="sheetTitle" style="margin:0;font-size:22px;font-weight:600">Appearance</h2>
+      <button class="rbtn" id="sheetClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sname" id="accLabel" style="margin-top:22px">Accent glow</div>
+    <div class="sdesc" id="accCur">Lime</div>
+    <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="accLabel"></div>
+    <button class="doneb" id="sheetDone" type="button">Done</button>
+  </div>
+</div>
+
+<script src="vendor/leaflet.js"></script>
+<script>
+(function () {
+  var ENGINES = {
+    google: { name: 'Google', action: 'https://www.google.com/search' },
+    duck:   { name: 'DuckDuckGo', action: 'https://duckduckgo.com/' },
+    bing:   { name: 'Bing', action: 'https://www.bing.com/search' },
+    brave:  { name: 'Brave', action: 'https://search.brave.com/search' }
+  };
+  var P = {
+    play: '<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+    pin: '<path d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+    folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+    code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
+    news: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/>'
+  };
+  var LINKS = [
+    ['play', 'YouTube', 'https://www.youtube.com'], ['mail', 'Gmail', 'https://mail.google.com'],
+    ['pin', 'Maps', 'https://www.google.com/maps'], ['folder', 'Drive', 'https://drive.google.com'],
+    ['code', 'GitHub', 'https://github.com'], ['chat', 'Reddit', 'https://www.reddit.com'],
+    ['book', 'Notion', 'https://www.notion.so'], ['news', 'News', 'https://news.google.com']
+  ];
+  var VERT = {
+    google: { images: 'https://www.google.com/search?tbm=isch&q=', news: 'https://www.google.com/search?tbm=nws&q=', videos: 'https://www.google.com/search?tbm=vid&q=', maps: 'https://www.google.com/maps/search/' },
+    duck:   { images: 'https://duckduckgo.com/?iax=images&ia=images&q=', news: 'https://duckduckgo.com/?iar=news&ia=news&q=', videos: 'https://duckduckgo.com/?iax=videos&ia=videos&q=', maps: 'https://duckduckgo.com/?iaxm=maps&q=' },
+    bing:   { images: 'https://www.bing.com/images/search?q=', news: 'https://www.bing.com/news/search?q=', videos: 'https://www.bing.com/videos/search?q=', maps: 'https://www.bing.com/maps?q=' },
+    brave:  { images: 'https://search.brave.com/images?q=', news: 'https://search.brave.com/news?q=', videos: 'https://search.brave.com/videos?q=', maps: 'https://www.openstreetmap.org/search?query=' }
+  };
+  var ACCENTS = { lime: [190,242,60], violet: [139,108,255], green: [61,220,132], orange: [255,138,61], blue: [74,168,255], pink: [255,95,162] };
+  var ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var engine = load('start-engine', 'google'); if (!ENGINES[engine]) engine = 'google';
+  var recent = load('start-recent', []); if (!Array.isArray(recent)) recent = [];
+  var st = load('start-settings', {});
+  if (typeof st.newTab !== 'boolean') st.newTab = false;
+  if (typeof st.remember !== 'boolean') st.remember = true;
+  if (typeof st.auto !== 'boolean') st.auto = false;
+  if (!ACCENTS[st.accent]) st.accent = 'lime';
+
+  /* ---- aerial photo, scaled to cover the screen ---- */
+  (function () {
+    var box = $('aerial'), Z = 14, X0 = 2638, Y0 = 6249, svg = box.querySelector('svg');
+    for (var y = 0; y < 4; y++) for (var x = 0; x < 6; x++) {
+      var im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.onerror = function () { this.style.visibility = 'hidden'; };
+      im.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + Z + '/' + (Y0 + y) + '/' + (X0 + x);
+      box.insertBefore(im, svg);
+    }
+    function fit() { document.documentElement.style.setProperty('--s', Math.max(window.innerWidth / 1536, window.innerHeight / 1024).toFixed(4)); }
+    fit(); window.addEventListener('resize', fit);
+  })();
+
+  /* ---- accent, switches, appearance sheet ---- */
+  function applyAccent() {
+    var c = ACCENTS[st.accent].join(',');
+    document.documentElement.style.setProperty('--accent-rgb', c);
+    document.documentElement.style.setProperty('--accent', 'rgb(' + c + ')');
+  }
+  function accLabel() {
+    var n = st.accent.charAt(0).toUpperCase() + st.accent.slice(1);
+    $('accName').textContent = n + ' glow'; $('accCur').textContent = n;
+  }
+  function renderSwitches() {
+    $('swNew').setAttribute('aria-checked', String(st.newTab));
+    $('swRemember').setAttribute('aria-checked', String(st.remember));
+    $('swAuto').setAttribute('aria-checked', String(st.auto));
+    var box = $('swatches'); box.textContent = '';
+    Object.keys(ACCENTS).forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw'; b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', id + ' glow'); b.setAttribute('aria-checked', id === st.accent ? 'true' : 'false');
+      var c = 'rgb(' + ACCENTS[id].join(',') + ')';
+      b.style.background = c; b.style.setProperty('--c', c);
+      b.addEventListener('click', function () { st.accent = id; save('start-settings', st); applyAccent(); renderSwitches(); });
+      box.appendChild(b);
+    });
+    accLabel();
+  }
+  function flip(key, after) { st[key] = !st[key]; save('start-settings', st); renderSwitches(); if (after) after(); }
+  $('swNew').addEventListener('click', function () { flip('newTab', syncLinkTargets); });
+  $('swRemember').addEventListener('click', function () { flip('remember', renderRecent); });
+  $('swAuto').addEventListener('click', function () { flip('auto', function () { if (st.auto) locate(); }); });
+  var lastFocus = null;
+  function openSheet() { lastFocus = document.activeElement; $('scrim').hidden = false; (document.querySelector('#swatches .sw[aria-checked=true]') || $('sheetClose')).focus(); }
+  function closeSheet() { $('scrim').hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  $('openAppearance').addEventListener('click', openSheet); $('gear').addEventListener('click', openSheet);
+  $('sheetClose').addEventListener('click', closeSheet); $('sheetDone').addEventListener('click', closeSheet);
+  $('scrim').addEventListener('click', function (e) { if (e.target === $('scrim')) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if ($('scrim').hidden) return;
+    if (e.key === 'Escape') { closeSheet(); return; }
+    if (e.key === 'Tab') {
+      var f = $('sheet').querySelectorAll('button'), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+
+  /* ---- engines, links ---- */
+  function renderEngines() {
+    var box = $('engines'); box.textContent = '';
+    Object.keys(ENGINES).forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = ENGINES[id].name; b.setAttribute('aria-pressed', id === engine ? 'true' : 'false');
+      b.addEventListener('click', function () { engine = id; save('start-engine', id); renderEngines(); });
+      box.appendChild(b);
+    });
+    $('bar').action = ENGINES[engine].action; $('tagEngine').textContent = ENGINES[engine].name;
+  }
+  LINKS.forEach(function (l) {
+    var a = document.createElement('a'); a.className = 'link'; a.href = l[2];
+    a.innerHTML = '<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[l[0]] + '</svg></span><span></span>';
+    a.lastChild.textContent = l[1]; $('links').appendChild(a);
+  });
+  function syncLinkTargets() {
+    Array.prototype.forEach.call($('links').children, function (a) {
+      if (st.newTab) { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); a.removeAttribute('rel'); }
+    });
+  }
+
+  /* ---- search ---- */
+  function looksLikeUrl(t) { if (/\s/.test(t)) return false; if (/^https?:\/\/\S+$/i.test(t)) return true; return /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(t); }
+  var act = load('start-activity', {}); if (!act || typeof act !== 'object') act = {};
+  function dkey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function bump() {
+    var k = dkey(new Date()); act[k] = (act[k] || 0) + 1;
+    var cut = new Date(); cut.setDate(cut.getDate() - 100); var ck = dkey(cut);
+    Object.keys(act).forEach(function (x) { if (x < ck) delete act[x]; });
+    save('start-activity', act); renderHeat();
+  }
+  function remember(t) {
+    if (!st.remember) return;
+    bump();
+    recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 5);
+    save('start-recent', recent);
+  }
+  function open(url) {
+    if (st.newTab) { var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+    else window.location.href = url;
+  }
+  function go(raw) {
+    var t = (raw || '').trim(); if (!t) return;
+    if (looksLikeUrl(t)) { open(/^https?:\/\//i.test(t) ? t : 'https://' + t); return; }
+    remember(t); renderRecent(); open(ENGINES[engine].action + '?q=' + encodeURIComponent(t));
+  }
+  function renderRecent() {
+    var box = $('recent'); box.textContent = '';
+    var list = st.remember ? recent : [];
+    list.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button';
+      var s = document.createElement('span'); s.textContent = t; b.appendChild(s); b.insertAdjacentHTML('beforeend', ARROW);
+      b.addEventListener('click', function () { go(t); }); box.appendChild(b);
+    });
+    $('empty').textContent = st.remember ? 'Your searches will show up here.' : 'Remembering searches is turned off.';
+    $('empty').hidden = list.length > 0; $('clear').hidden = recent.length === 0;
+  }
+  $('bar').addEventListener('submit', function (e) { e.preventDefault(); go($('q').value); });
+  $('clear').addEventListener('click', function () { recent = []; save('start-recent', recent); renderRecent(); });
+  var HINT = '';
+  $('q').addEventListener('input', function () { $('hint').textContent = HINT; });
+  Array.prototype.forEach.call(document.querySelectorAll('.cats button'), function (btn) {
+    btn.addEventListener('click', function () {
+      var q = $('q').value.trim(), k = btn.getAttribute('data-k');
+      if (!q) { $('hint').textContent = 'Type what you want to find first, then pick ' + k + '.'; $('q').focus(); return; }
+      remember(q); renderRecent(); open(VERT[engine][k] + encodeURIComponent(q));
+    });
+  });
+
+  /* ---- dot-matrix numerals ---- */
+  var FONT = {
+    '0': ['01110','10001','10011','10101','11001','10001','01110'], '1': ['00100','01100','00100','00100','00100','00100','01110'],
+    '2': ['01110','10001','00001','00010','00100','01000','11111'], '3': ['11110','00001','00001','01110','00001','00001','11110'],
+    '4': ['00010','00110','01010','10010','11111','00010','00010'], '5': ['11111','10000','11110','00001','00001','10001','01110'],
+    '6': ['00110','01000','10000','11110','10001','10001','01110'], '7': ['11111','00001','00010','00100','01000','01000','01000'],
+    '8': ['01110','10001','10001','01110','10001','10001','01110'], '9': ['01110','10001','10001','01111','00001','00010','01100'],
+    ':': ['000','000','010','000','010','000','000']
+  };
+  function dm(el, str) {
+    el.textContent = ''; el.setAttribute('aria-label', str);
+    str.split('').forEach(function (ch) {
+      var g = FONT[ch]; if (!g) return;
+      var w = g[0].length, c = document.createElement('span'); c.className = 'ch'; c.setAttribute('aria-hidden', 'true');
+      c.style.gridTemplateColumns = 'repeat(' + w + ',var(--d))';
+      for (var r = 0; r < 7; r++) for (var k = 0; k < w; k++) { var i = document.createElement('i'); if (g[r].charAt(k) === '1') i.className = 'on'; c.appendChild(i); }
+      el.appendChild(c);
+    });
+  }
+
+  /* ---- activity squares ---- */
+  function lvl(n) { return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4; }
+  function renderHeat() {
+    var box = $('heat'); box.textContent = '';
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var start = new Date(today); start.setDate(start.getDate() - today.getDay() - 11 * 7);
+    var total = 0;
+    for (var w = 0; w < 12; w++) for (var dI = 0; dI < 7; dI++) {
+      var day = new Date(start); day.setDate(start.getDate() + w * 7 + dI);
+      var n = act[dkey(day)] || 0, cell = document.createElement('i');
+      cell.className = 'cell'; cell.setAttribute('data-l', String(lvl(n)));
+      if (day > today) cell.className += ' future'; else total += n;
+      if (dkey(day) === dkey(today)) cell.className += ' today';
+      cell.title = day.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ': ' + n + (n === 1 ? ' search' : ' searches');
+      box.appendChild(cell);
+    }
+    var t = act[dkey(today)] || 0;
+    $('actToday').textContent = t; $('actTotal').textContent = total;
+    $('actSum').textContent = total ? 'Last 12 weeks' : 'Searches light these up';
+    box.setAttribute('aria-label', total + ' searches in the last 12 weeks, ' + t + ' today');
+  }
+
+  /* ---- gauge ---- */
+  var NT = 44, NS = 'http://www.w3.org/2000/svg';
+  (function () {
+    for (var i = 0; i < NT; i++) {
+      var a = Math.PI + Math.PI * i / (NT - 1), l = document.createElementNS(NS, 'line');
+      l.setAttribute('x1', (110 + 66 * Math.cos(a)).toFixed(2)); l.setAttribute('y1', (110 + 66 * Math.sin(a)).toFixed(2));
+      l.setAttribute('x2', (110 + 92 * Math.cos(a)).toFixed(2)); l.setAttribute('y2', (110 + 92 * Math.sin(a)).toFixed(2));
+      l.setAttribute('stroke', 'rgba(255,255,255,.2)'); l.setAttribute('stroke-width', '3.4'); l.setAttribute('stroke-linecap', 'round');
+      $('gDim').appendChild(l);
+    }
+  })();
+  function gauge(p) {
+    var lit = $('gLit'); lit.textContent = '';
+    var upto = Math.round(p / 100 * (NT - 1));
+    for (var i = 0; i <= upto; i++) {
+      var src = $('gDim').children[i], l = src.cloneNode(false);
+      l.setAttribute('style', 'stroke:var(--accent)'); l.removeAttribute('stroke'); lit.appendChild(l);
+    }
+    $('gNum').textContent = Math.round(p) + '%';
+  }
+
+  /* ---- sky ---- */
+  var SK = [[0,[11,16,38],[28,42,90]],[5,[26,35,80],[58,74,134]],[6.5,[59,74,134],[242,160,122]],[8,[74,143,216],[169,214,245]],[12,[63,143,224],[191,227,255]],[17,[74,134,208],[242,179,132]],[19,[74,63,134],[240,138,93]],[20.5,[28,33,80],[74,63,134]],[24,[11,16,38],[28,42,90]]];
+  function skyUpdate(d) {
+    var h = d.getHours() + d.getMinutes() / 60, c1 = SK[0][1], c2 = SK[0][2];
+    for (var i = 0; i < SK.length - 1; i++) {
+      var a = SK[i], b = SK[i + 1];
+      if (h >= a[0] && h <= b[0]) {
+        var t = (h - a[0]) / (b[0] - a[0]);
+        var mix = function (x, y) { return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(x[k] + (y[k] - x[k]) * t); }).join(',') + ')'; };
+        c1 = mix(a[1], b[1]); c2 = mix(a[2], b[2]); break;
+      }
+    }
+    var sky = $('sky'); sky.style.setProperty('--sky1', c1); sky.style.setProperty('--sky2', c2);
+    var day = h >= 6 && h < 18, f = day ? (h - 6) / 12 : ((h >= 18 ? h - 18 : h + 6) / 12), body = $('body');
+    body.className = 'body ' + (day ? 'sun' : 'moon'); body.style.left = (8 + 84 * f) + '%'; body.style.top = (74 - 56 * Math.sin(Math.PI * f)) + '%';
+    $('stars').style.opacity = h < 5 ? 1 : h < 7 ? (7 - h) / 2 : h > 20 ? 1 : h > 18.5 ? (h - 18.5) / 1.5 : 0;
+  }
+
+  /* ---- clock tick ---- */
+  function tick() {
+    var d = new Date(), h = d.getHours();
+    $('hello').textContent = h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    var full = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    var ap = (full.match(/(AM|PM)$/i) || [''])[0];
+    dm($('dmTime'), full.replace(/\s?(AM|PM)$/i, '')); $('ap').textContent = ap;
+    $('timeS').textContent = full;
+    $('dateS').textContent = d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    var mins = h * 60 + d.getMinutes(), p = mins / 1440 * 100, left = 1440 - mins;
+    gauge(p); $('gLeft').textContent = Math.floor(left / 60) + 'h ' + (left % 60) + 'm';
+    skyUpdate(d);
+  }
+
+  /* ---- live satellite map at your location ---- */
+  var map = null, meMarker = null, meCircle = null, here = null;
+  function setLoc(state, text) { $('loc').setAttribute('data-state', state); $('locText').textContent = text; }
+  function showPosition(pos) {
+    var c = pos.coords, ll = [c.latitude, c.longitude]; here = ll;
+    document.body.classList.add('live');
+    if (!map) {
+      map = L.map('map', { zoomControl: false, attributionControl: false, dragging: !L.Browser.mobile, tap: false, scrollWheelZoom: false }).setView(ll, 16);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(map);
+      meCircle = L.circle(ll, { radius: c.accuracy || 50, color: '#bef23c', weight: 2, fillColor: '#bef23c', fillOpacity: .12 }).addTo(map);
+      meMarker = L.marker(ll, { keyboard: false, interactive: false, icon: L.divIcon({ className: '', html: '<div class="me"><b></b><i></i></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
+    } else {
+      meMarker.setLatLng(ll); meCircle.setLatLng(ll).setRadius(c.accuracy || 50); map.setView(ll, Math.max(map.getZoom(), 16));
+    }
+    setTimeout(function () { map.invalidateSize(); }, 50);
+    var acc = c.accuracy ? Math.round(c.accuracy) : null;
+    setLoc('on', acc ? 'Your location \u00b7 \u00b1' + (acc >= 1000 ? (acc / 1000).toFixed(1) + ' km' : acc + ' m') : 'Your location');
+  }
+  function locate() {
+    if (!navigator.geolocation) { setLoc('err', 'Location not supported'); return; }
+    setLoc('on', 'Locating\u2026');
+    navigator.geolocation.getCurrentPosition(showPosition, function (err) {
+      setLoc('err', err && err.code === 1 ? 'Location blocked \u2014 tap to retry' : 'Couldn\u2019t find you \u2014 tap to retry');
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+  }
+  $('loc').addEventListener('click', locate);
+  $('rec').addEventListener('click', function () { if (map && here) map.setView(here, 17); locate(); });
+  $('zin').addEventListener('click', function () { if (map) map.zoomIn(); });
+  $('zout').addEventListener('click', function () { if (map) map.zoomOut(); });
+
+  applyAccent(); renderSwitches(); renderEngines(); renderRecent(); renderHeat(); syncLinkTargets();
+  tick(); setInterval(tick, 15000);
+  if (st.auto) locate();
+})();
+</script>
+</body>
+</html>
