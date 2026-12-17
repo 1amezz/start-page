@@ -19,7 +19,7 @@ button,input{font-family:inherit}
 
 /* full-bleed aerial photo */
 .aerial-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#17261b}
-.mosaic{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.95) saturate(1.1) contrast(1.05) blur(calc(var(--bl,0) * 1px))}
+.mosaic{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.95) saturate(1.1) contrast(1.05)}
 .mosaic img{display:block;width:1672px;height:941px}
 .mosaic svg{position:absolute;left:0;top:0;width:1672px;height:941px;overflow:visible}
 .live .aerial-wrap{display:none}
@@ -36,7 +36,8 @@ button,input{font-family:inherit}
 .drift{position:absolute;inset:0;transform-origin:50% 50%;animation:drift 42s ease-in-out infinite alternate;will-change:transform}
 @keyframes drift{0%{transform:scale(1.06) translate(0,0)}100%{transform:scale(1.13) translate(-1.6%,-1.1%)}}
 .mosaic{translate:0 calc(var(--py,0) * 1px)}
-.mist{position:absolute;left:-30%;width:160%;height:46%;pointer-events:none;opacity:.5;filter:blur(18px);mix-blend-mode:screen}
+.blurimg{position:absolute;left:0;top:0;opacity:var(--bo,0);will-change:opacity}
+.mist{position:absolute;left:-30%;width:160%;height:46%;pointer-events:none;opacity:.5}
 .mist.m1{top:8%;background:radial-gradient(ellipse 22% 38% at 20% 50%,rgba(255,255,255,.34),transparent 70%),radial-gradient(ellipse 18% 30% at 62% 40%,rgba(255,255,255,.26),transparent 70%);animation:mist 70s linear infinite}
 .mist.m2{top:52%;opacity:.38;background:radial-gradient(ellipse 20% 34% at 35% 50%,rgba(255,255,255,.3),transparent 70%),radial-gradient(ellipse 24% 30% at 80% 60%,rgba(255,255,255,.24),transparent 70%);animation:mist 95s linear infinite reverse}
 @keyframes mist{0%{transform:translateX(-12%)}100%{transform:translateX(12%)}}
@@ -206,10 +207,11 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   .rbtn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%)}
   .vig{background:linear-gradient(0deg,rgba(6,12,8,.75) 0%,rgba(6,12,8,0) 26%),linear-gradient(180deg,rgba(6,12,8,.45) 0%,rgba(6,12,8,0) 22%)}
   .ui{padding-bottom:128px;gap:14px}
-  .cols{margin-top:24vh}
+  .cols{margin-top:34vh}
+  .panel::after{display:none}
   .col:first-child{display:none}
   .col{gap:16px}
-  .panel{position:relative;padding:20px 18px;border-radius:36px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),0 24px 60px rgba(0,0,0,.4);overflow:hidden}
+  .panel{position:relative;padding:20px 18px;border-radius:36px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.06),0 24px 60px rgba(0,0,0,.4);overflow:hidden}
   .panel::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,0) 38%)}
   .panel>*{position:relative}
   .panel:hover{border-color:rgba(255,255,255,.28);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 24px 60px rgba(0,0,0,.4)}
@@ -222,7 +224,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   .rec button{min-height:50px;border-top-color:rgba(255,255,255,.16)}
   .cats{display:none}
   .dock{bottom:max(14px,calc(env(safe-area-inset-bottom) + 6px));width:calc(100vw - 28px)}
-  form.bar{min-height:56px;padding:0 20px;border-radius:28px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 18px 44px rgba(0,0,0,.45)}
+  form.bar{min-height:56px;padding:0 20px;border-radius:28px;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.32);-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.35),0 18px 44px rgba(0,0,0,.45)}
   .bar input{height:54px;font-size:17px;text-align:center}
   .bar input:focus{text-align:left}
   .go{display:none}
@@ -237,6 +239,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 <div class="aerial-wrap" aria-hidden="true">
   <div class="mosaic" id="aerial"><div class="drift">
     <img src="bg-field.jpg" alt="" width="1672" height="941" decoding="async" fetchpriority="high">
+    <img class="blurimg" src="bg-field-blur.jpg" alt="" width="1672" height="941" decoding="async">
     <svg viewBox="0 0 1672 941">
       <defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <filter id="halo" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="14"/></filter></defs>
@@ -421,22 +424,27 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   (function () {
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var cv = $('motes'); if (!cv || rm) return;
-    var cx = cv.getContext('2d'), W, H, D, P = [], run = true, N = window.innerWidth < 700 ? 22 : 38;
+    var cx = cv.getContext('2d'), W, H, D, P = [], run = true, N = window.innerWidth < 700 ? 14 : 34;
     function size() { D = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * D; cv.height = H * D; }
     size(); window.addEventListener('resize', size);
     for (var i = 0; i < N; i++) P.push({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.2, v: .008 + Math.random() * .02, p: Math.random() * 6.28, a: .25 + Math.random() * .5 });
+    var spr = document.createElement('canvas'); spr.width = spr.height = 32;
+    function mkSprite() {
+      var rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb') || '190,242,60', c = spr.getContext('2d');
+      c.clearRect(0, 0, 32, 32); var g = c.createRadialGradient(16, 16, 0, 16, 16, 16);
+      g.addColorStop(0, 'rgba(' + rgb + ',1)'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); c.fillStyle = g; c.fillRect(0, 0, 32, 32);
+    }
+    mkSprite(); window.addEventListener('start-accent', mkSprite);
     var last = 0;
     function frame(t) {
       if (!run) return;
       var dt = Math.min((t - last) / 1000 || 0, .05); last = t;
       cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
-      var rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb') || '190,242,60';
+      cx.globalCompositeOperation = 'lighter';
       for (var i = 0; i < P.length; i++) {
         var q = P[i]; q.y -= q.v * dt; q.p += dt * .8; if (q.y < -.05) { q.y = 1.05; q.x = Math.random(); }
         var x = (q.x + Math.sin(q.p) * .015) * W, y = q.y * H, al = q.a * (.6 + .4 * Math.sin(q.p * 1.7));
-        var g = cx.createRadialGradient(x, y, 0, x, y, q.r * 5);
-        g.addColorStop(0, 'rgba(' + rgb + ',' + al + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
-        cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, q.r * 5, 0, 6.283); cx.fill();
+        var rr = q.r * 10; cx.globalAlpha = al; cx.drawImage(spr, x - rr, y - rr, rr * 2, rr * 2);
       }
       requestAnimationFrame(frame);
     }
@@ -450,7 +458,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     function upd() {
       tick = false; var y = window.scrollY || 0;
       root.style.setProperty('--py', Math.max(-22, -y * .06).toFixed(1));
-      root.style.setProperty('--bl', (Math.min(y / (window.innerHeight * .55), 1) * 16).toFixed(1));
+      root.style.setProperty('--bo', Math.min(y / (window.innerHeight * .5), 1).toFixed(3));
     }
     window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
     upd();
@@ -461,6 +469,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     var c = ACCENTS[st.accent].join(',');
     document.documentElement.style.setProperty('--accent-rgb', c);
     document.documentElement.style.setProperty('--accent', 'rgb(' + c + ')');
+    window.dispatchEvent(new Event('start-accent'));
   }
   function accLabel() {
     var n = st.accent.charAt(0).toUpperCase() + st.accent.slice(1);
