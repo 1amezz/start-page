@@ -170,7 +170,31 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 .s-light{transform:translate(calc(var(--nx)*-12px),calc(var(--ny)*-8px))}
 .floor{width:66%;max-width:760px;height:44px;margin:-34px auto 0;border-radius:50%;background:#000;filter:blur(26px);opacity:.5;pointer-events:none}
 @media (max-width:560px){.verts{grid-template-columns:repeat(2,minmax(0,1fr))}.vcard{height:104px}.floor{display:none}}
-@media (prefers-reduced-motion:reduce){.mk-pulse{animation:none;opacity:.4}.window,.tabs,.rail,.scene i,.vcard{transition:none}}
+@media (prefers-reduced-motion:reduce){.amark::after{animation:none;opacity:.4}.mk-pulse{animation:none;opacity:.4}.window,.tabs,.rail,.scene i,.vcard{transition:none}}
+
+/* aerial photo + marker */
+.aerial{position:absolute;left:50%;top:50%;width:768px;height:768px;margin:-384px 0 0 -384px;display:grid;grid-template-columns:repeat(3,256px);filter:saturate(.92) contrast(1.06) brightness(.8)}
+.aerial img{display:block;width:256px;height:256px}
+.live .aerial,.live .amark,.live .aattr{display:none}
+.amark{position:absolute;left:62%;top:54%;z-index:2;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 10px var(--accent),0 0 26px rgba(var(--accent-rgb),.9),0 0 54px rgba(var(--accent-rgb),.6)}
+.amark::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:2px solid var(--accent);animation:mkp 2.4s ease-out infinite}
+.aattr{position:absolute;right:14px;bottom:8px;z-index:3;max-width:62%;text-align:right;font-size:11px;line-height:1.3;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+
+/* activity squares */
+.actbody{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px;margin-top:16px}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,17px);grid-auto-columns:17px;gap:5px}
+.cell{display:block;width:17px;height:17px;border-radius:5px;background:rgba(255,255,255,.12)}
+.cell[data-l="1"]{background:rgba(var(--accent-rgb),.3)}
+.cell[data-l="2"]{background:rgba(var(--accent-rgb),.55)}
+.cell[data-l="3"]{background:rgba(var(--accent-rgb),.8)}
+.cell[data-l="4"]{background:var(--accent);box-shadow:0 0 10px rgba(var(--accent-rgb),.9),0 0 22px rgba(var(--accent-rgb),.5)}
+.cell.today{outline:2px solid #fff;outline-offset:2px}
+.cell.future{visibility:hidden}
+.stats2{display:flex;gap:28px}
+.s2n{font-size:40px;font-weight:300;letter-spacing:-1.5px;line-height:1}
+.s2l{font-size:13px;margin-top:6px}
+.legend{display:flex;align-items:center;gap:6px;margin-top:16px;font-size:12px}
+.legend .cell{width:14px;height:14px;border-radius:4px}
 [hidden]{display:none!important}
 @media (max-width:560px){.tabs{flex-wrap:nowrap;padding:6px;gap:0}.tabs button{padding:0 11px;font-size:13.5px}.rail{justify-content:flex-start}.rail .ico:first-child{margin-left:auto}.rail .ico:last-child{margin-right:auto}.big{font-size:48px}.mapcard{min-height:420px}.ctl{flex-direction:column;right:14px;bottom:auto;top:50%;transform:translateY(-50%)}.window{border-radius:36px;padding:10px}}
 </style>
@@ -338,8 +362,11 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
         <circle class="mk-pulse" cx="600" cy="230" r="14" fill="none" style="stroke:var(--accent)" stroke-width="2"/>
         <circle cx="600" cy="230" r="9" fill="#fff" style="stroke:var(--accent)" stroke-width="4"/>
       </svg>
+            <div class="aerial" id="aerial" aria-hidden="true"></div>
             <div id="map" role="region" aria-label="Map of your location"></div>
             <div class="shade"></div>
+            <div class="amark" aria-hidden="true"></div>
+            <div class="aattr">Imagery: Esri, Maxar, Earthstar Geographics, and the GIS User Community</div>
             <div class="maptitle">
               <h1 id="hello">Good day</h1>
               <span class="chip"><span class="live-dot"></span><span id="pillText">Searching with Google</span></span><br>
@@ -352,10 +379,16 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
             </div>
           </section>
 
-          <section class="card">
-            <div class="rowb"><div class="lab">Recent searches</div><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
-            <div class="empty dim" id="empty">Your searches will show up here.</div>
-            <div class="rec" id="recent"></div>
+          <section class="card act" aria-label="Search activity">
+            <div class="rowb"><div class="lab">Activity</div><div class="dim" style="font-size:13px" id="actSum">Last 12 weeks</div></div>
+            <div class="actbody">
+              <div class="heat" id="heat" role="img" aria-label="Searches per day for the last 12 weeks"></div>
+              <div class="stats2">
+                <div><div class="s2n rnd" id="actToday">0</div><div class="dim s2l">Today</div></div>
+                <div><div class="s2n rnd" id="actTotal">0</div><div class="dim s2l">12 weeks</div></div>
+              </div>
+            </div>
+            <div class="legend dim" aria-hidden="true">Less <i class="cell" data-l="0"></i><i class="cell" data-l="1"></i><i class="cell" data-l="2"></i><i class="cell" data-l="3"></i><i class="cell" data-l="4"></i> More</div>
           </section>
         </div>
 
@@ -375,6 +408,12 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
             <div class="pct rnd" style="margin-top:14px"><span id="pct">0</span><small>%</small></div>
             <div class="track" role="img" id="trackLabel" aria-label="Day progress"><div class="fill" id="fill"></div><div class="knob2" id="knob"></div></div>
             <div class="ticks" aria-hidden="true"><span>12AM</span><span>6AM</span><span>12PM</span><span>6PM</span><span>12AM</span></div>
+          </section>
+
+          <section class="card">
+            <div class="rowb"><div class="lab">Recent searches</div><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
+            <div class="empty dim" id="empty">Your searches will show up here.</div>
+            <div class="rec" id="recent"></div>
           </section>
 
           <section class="card" aria-label="Settings">
@@ -538,6 +577,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   }
   function remember(t) {
     if (!st.remember) return;
+    bump();
     recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 5);
     save('start-recent', recent);
   }
@@ -628,6 +668,49 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   $('zout').addEventListener('click', function () { if (map) map.zoomOut(); });
 
 
+
+  /* aerial photo tiles (loaded from Esri when the page opens) */
+  (function () {
+    var box = $('aerial'), Z = 13, X0 = 1319, Y0 = 3124;
+    for (var y = 0; y < 3; y++) for (var x = 0; x < 3; x++) {
+      var im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
+      im.onerror = function () { this.style.visibility = 'hidden'; };
+      im.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + Z + '/' + (Y0 + y) + '/' + (X0 + x);
+      box.appendChild(im);
+    }
+  })();
+
+  /* activity squares: searches per day, kept only in this browser */
+  var act = load('start-activity', {});
+  if (!act || typeof act !== 'object') act = {};
+  function dkey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function bump() {
+    var k = dkey(new Date()); act[k] = (act[k] || 0) + 1;
+    var cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 100); var ck = dkey(cutoff);
+    Object.keys(act).forEach(function (x) { if (x < ck) delete act[x]; });
+    save('start-activity', act); renderHeat();
+  }
+  function lvl(n) { return n <= 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4; }
+  function renderHeat() {
+    var box = $('heat'); box.textContent = '';
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var start = new Date(today); start.setDate(start.getDate() - today.getDay() - 11 * 7);
+    var total = 0;
+    for (var w = 0; w < 12; w++) for (var dI = 0; dI < 7; dI++) {
+      var day = new Date(start); day.setDate(start.getDate() + w * 7 + dI);
+      var n = act[dkey(day)] || 0, cell = document.createElement('i');
+      cell.className = 'cell'; cell.setAttribute('data-l', String(lvl(n)));
+      if (day > today) cell.className += ' future'; else total += n;
+      if (dkey(day) === dkey(today)) cell.className += ' today';
+      cell.title = day.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ': ' + n + (n === 1 ? ' search' : ' searches');
+      box.appendChild(cell);
+    }
+    var t = act[dkey(today)] || 0;
+    $('actToday').textContent = t; $('actTotal').textContent = total;
+    $('actSum').textContent = total ? 'Last 12 weeks' : 'Your searches will light these up';
+    box.setAttribute('aria-label', total + ' searches in the last 12 weeks, ' + t + ' today');
+  }
+
   /* sky card that follows the real time */
   var SK = [[0,[11,16,38],[28,42,90]],[5,[26,35,80],[58,74,134]],[6.5,[59,74,134],[242,160,122]],[8,[74,143,216],[169,214,245]],[12,[63,143,224],[191,227,255]],[17,[74,134,208],[242,179,132]],[19,[74,63,134],[240,138,93]],[20.5,[28,33,80],[74,63,134]],[24,[11,16,38],[28,42,90]]];
   function skyUpdate(d) {
@@ -680,6 +763,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     document.addEventListener('pointerleave', function () { px = window.innerWidth / 2; py = window.innerHeight / 3; if (!raf) raf = requestAnimationFrame(apply); });
   }
 
+  renderHeat();
   applyAccent(); renderSwitches(); renderEngines(); renderRecent(); syncRailTargets();
   tick(); setInterval(tick, 15000);
   if (st.auto) locate();
