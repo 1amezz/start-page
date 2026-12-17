@@ -41,7 +41,7 @@ button{cursor:pointer}
 .hint{position:fixed;z-index:19;top:88px;left:50%;transform:translateX(-50%);font-size:12.5px;text-shadow:0 1px 8px rgba(0,0,0,.9);color:rgba(255,255,255,.9);pointer-events:none}
 
 /* ---------- stage, window ---------- */
-.stage{position:relative;z-index:2;width:min(1060px,calc(100vw - 360px));min-width:760px;height:min(660px,calc(100vh - 200px));min-height:520px;margin:128px auto 0;transform:translateX(70px)}
+.stage{position:relative;z-index:2;width:min(1060px,calc(100vw - 360px));min-width:760px;height:min(660px,calc(100vh - 200px));min-height:520px;margin:128px auto 0;transform:translateX(34px)}
 .nosel .stage{transform:none}
 .win{position:absolute;inset:0;display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:minmax(0,1fr);border-radius:28px;overflow:hidden;background:rgba(44,40,38,.5);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(46px) saturate(115%);backdrop-filter:blur(46px) saturate(115%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 40px 90px rgba(0,0,0,.5);transition:background .4s}
 .win.is-settings{background:rgba(22,22,22,.9)}
@@ -52,12 +52,14 @@ button{cursor:pointer}
 .rb.on{background:rgba(255,255,255,.14);color:#fff}
 .rb.on svg{filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.8))}
 
-/* floating vertical tab selector */
-.tabsel{position:absolute;z-index:6;left:-172px;top:50%;transform:translateY(-50%);width:176px;padding:10px;border-radius:30px;background:rgba(66,70,68,.5);border:1px solid rgba(255,255,255,.18);-webkit-backdrop-filter:blur(36px) saturate(170%);backdrop-filter:blur(36px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 24px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:4px}
-.nosel .tabsel{display:none}
-.ts{display:flex;align-items:center;gap:12px;height:46px;padding:0 16px;border-radius:23px;border:0;background:transparent;font-size:15px;font-weight:500;color:rgba(255,255,255,.86);text-align:left;transition:background .2s,box-shadow .2s}
-.ts:hover{background:rgba(255,255,255,.1)}
-.ts[aria-selected=true]{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 18px rgba(var(--accent-rgb),.28)}
+/* floating vertical icon pill (tab selector) */
+.tabsel{position:absolute;z-index:6;left:-66px;top:50%;transform:translateY(-50%);width:50px;padding:8px 0;border-radius:26px;background:rgba(80,86,84,.42);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(34px) saturate(160%);backdrop-filter:blur(34px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 20px 50px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;gap:6px}
+.ts{width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:rgba(255,255,255,.78);display:flex;align-items:center;justify-content:center;transition:background .2s,color .2s,box-shadow .2s,transform .2s}
+.ts:hover{background:rgba(255,255,255,.12);color:#fff}
+.ts:active{transform:scale(.92)}
+.ts[aria-selected=true]{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 16px rgba(var(--accent-rgb),.35)}
+.ts[aria-selected=true] svg{filter:drop-shadow(0 0 5px rgba(var(--accent-rgb),.8))}
+.tsep{width:22px;height:1px;background:rgba(255,255,255,.18);margin:2px 0}
 
 /* ---------- home ---------- */
 .main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative}
@@ -183,6 +185,7 @@ dialog input:focus{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px r
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.nosel .tabsel{display:none}
 </style>
 </head>
 <body>
@@ -391,16 +394,23 @@ dialog input:focus{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px r
   var KINDS = [['web', 'Web', 'web'], ['images', 'Images', 'images'], ['news', 'News', 'news'], ['videos', 'Videos', 'videos'], ['maps', 'Maps', 'maps']];
   function renderKinds() {
     var box = $('tabsel'); box.textContent = '';
+    var inSet = $('win').classList.contains('is-settings');
     KINDS.forEach(function (k) {
       var b = document.createElement('button'); b.type = 'button'; b.className = 'ts'; b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', k[0] === kind ? 'true' : 'false'); b.innerHTML = svg(k[2], 20) + '<span>' + k[1] + '</span>';
+      b.setAttribute('aria-label', k[1]); b.title = k[1];
+      b.setAttribute('aria-selected', (!inSet && k[0] === kind) ? 'true' : 'false'); b.innerHTML = svg(k[2], 20);
       b.addEventListener('click', function () {
-        kind = k[0]; showHome(); renderKinds();
+        kind = k[0]; showHome();
         $('q').placeholder = kind === 'web' ? 'Search or enter site' : 'Search ' + k[1].toLowerCase();
         $('hint').textContent = ''; $('q').focus();
       });
       box.appendChild(b);
     });
+    var sep = document.createElement('div'); sep.className = 'tsep'; box.appendChild(sep);
+    var g = document.createElement('button'); g.type = 'button'; g.className = 'ts'; g.setAttribute('role', 'tab'); g.setAttribute('aria-label', 'Settings'); g.title = 'Settings';
+    g.setAttribute('aria-selected', inSet ? 'true' : 'false'); g.innerHTML = svg('gear', 20);
+    g.addEventListener('click', function () { $('win').classList.contains('is-settings') ? showHome() : showSettings(); });
+    box.appendChild(g);
   }
 
   /* ---------- home columns ---------- */
@@ -482,8 +492,8 @@ dialog input:focus{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px r
   /* ---------- views ---------- */
   var win = $('win');
   function setRail(which) { ['rHome', 'rSet'].forEach(function (id) { $(id).classList.toggle('on', id === which); }); }
-  function showHome() { win.classList.remove('is-settings'); $('stage').classList.remove('is-set'); setRail('rHome'); }
-  function showSettings() { win.classList.add('is-settings'); $('stage').classList.add('is-set'); setRail('rSet'); renderSettings(); }
+  function showHome() { win.classList.remove('is-settings'); $('stage').classList.remove('is-set'); setRail('rHome'); renderKinds(); }
+  function showSettings() { win.classList.add('is-settings'); $('stage').classList.add('is-set'); setRail('rSet'); renderSettings(); renderKinds(); }
   $('rHome').innerHTML = svg('home', 22); $('rRecent').innerHTML = svg('clock', 22); $('rAct').innerHTML = svg('grid', 22); $('rSet').innerHTML = svg('gear', 22);
   $('rHome').addEventListener('click', showHome);
   $('rSet').addEventListener('click', function () { win.classList.contains('is-settings') ? showHome() : showSettings(); });
