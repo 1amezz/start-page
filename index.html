@@ -122,6 +122,15 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 .switch[aria-checked=true] .k{transform:translateX(24px);box-shadow:0 0 12px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.3)}
 .switch:focus-visible,.sw:focus-visible,.ico:focus-visible,.tabs button:focus-visible,.rbtn:focus-visible,.chip:focus-visible,.ghost:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .swatches{display:flex;gap:12px;margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.rowlink{width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;color:#fff;text-align:left;cursor:pointer;font:inherit;min-height:64px}
+.rowlink:hover .sname{text-shadow:0 0 12px rgba(var(--accent-rgb),.9)}
+.adot{width:22px;height:22px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent),0 0 20px rgba(var(--accent-rgb),.8)}
+.scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(10,10,12,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sheet{width:min(420px,100%);border-radius:36px;padding:24px 26px 26px}
+.sheet .swatches{border-top:0;padding-top:0;margin-top:16px;justify-content:space-between}
+.doneb{width:100%;margin-top:26px;min-height:52px;border:0;border-radius:26px;background:#fff;color:#111;font-size:16px;font-weight:600;cursor:pointer}
+.doneb:focus-visible,.rowlink:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
 .sw{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
 .sw[aria-checked=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 18px var(--c),0 0 38px var(--c)}
 .sw-l{font-size:13px;margin-top:14px;color:rgba(255,255,255,.84)}
@@ -211,8 +220,10 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
               <button class="switch" id="swRemember" type="button" role="switch" aria-checked="true" aria-labelledby="n2"><span class="k"></span></button></div>
             <div class="setting"><div><div class="sname" id="n3">Find me automatically</div><div class="sdesc">Show the map on open</div></div>
               <button class="switch" id="swAuto" type="button" role="switch" aria-checked="false" aria-labelledby="n3"><span class="k"></span></button></div>
-            <div class="sw-l" id="accLabel">Accent glow</div>
-            <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="accLabel"></div>
+            <button class="setting rowlink" id="openAppearance" type="button" aria-haspopup="dialog">
+              <span><span class="sname" style="display:block">Appearance</span><span class="sdesc" style="display:block" id="accName">Violet glow</span></span>
+              <span style="display:flex;align-items:center;gap:12px"><i class="adot" id="accDot"></i><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg></span>
+            </button>
           </section>
         </div>
 
@@ -220,6 +231,17 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     </section>
   </div>
 </main>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" id="sheet">
+    <div class="rowb"><h2 id="sheetTitle" class="rnd" style="margin:0;font-size:22px;font-weight:600">Appearance</h2>
+      <button class="rbtn" id="sheetClose" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sname" id="accLabel" style="margin-top:22px">Accent glow</div>
+    <div class="sdesc" id="accCur">Violet</div>
+    <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="accLabel"></div>
+    <button class="doneb" id="sheetDone" type="button">Done</button>
+  </div>
+</div>
 
 <script src="vendor/leaflet.js"></script>
 <script>
@@ -283,7 +305,31 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
       b.addEventListener('click', function () { st.accent = id; save('start-settings', st); applyAccent(); renderSwitches(); });
       box.appendChild(b);
     });
+    accLabel();
   }
+  function accLabel() {
+    var n = st.accent.charAt(0).toUpperCase() + st.accent.slice(1);
+    $('accName').textContent = n + ' glow'; $('accCur').textContent = n;
+  }
+  var lastFocus = null;
+  function openSheet() {
+    lastFocus = document.activeElement; $('scrim').hidden = false;
+    var sel = document.querySelector('#swatches .sw[aria-checked=true]') || $('sheetClose'); sel.focus();
+  }
+  function closeSheet() { $('scrim').hidden = true; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+  $('openAppearance').addEventListener('click', openSheet);
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('sheetDone').addEventListener('click', closeSheet);
+  $('scrim').addEventListener('click', function (e) { if (e.target === $('scrim')) closeSheet(); });
+  document.addEventListener('keydown', function (e) {
+    if ($('scrim').hidden) return;
+    if (e.key === 'Escape') { closeSheet(); return; }
+    if (e.key === 'Tab') {
+      var f = $('sheet').querySelectorAll('button'); var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
   function flip(key, after) {
     st[key] = !st[key]; save('start-settings', st); renderSwitches(); if (after) after();
   }
