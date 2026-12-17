@@ -184,6 +184,15 @@ dialog input:focus{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px r
 .toast{position:fixed;z-index:60;left:50%;bottom:34px;transform:translate(-50%,20px);opacity:0;padding:11px 20px;border-radius:999px;background:rgba(30,32,30,.88);border:1px solid rgba(255,255,255,.18);font-size:13.5px;transition:opacity .3s,transform .3s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
+
+/* fill-window mode: no wallpaper, no inner box (for the Dock app) */
+body.nowall .wall{display:none}
+body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,#0d100d 62%,#070907 100%)}
+.fill .stage{width:auto;min-width:0;min-height:0;height:calc(100vh - 88px);margin:88px 0 0;transform:none}
+.fill .win{left:78px;right:0;bottom:0;top:0;border-radius:26px 0 0 0;border-right:0;border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(40,44,40,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.fill .win.is-settings{background:rgba(22,22,22,.94)}
+.fill .tabsel{left:16px}
+.fill .pn{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .nosel .tabsel{display:none}
 </style>
@@ -333,6 +342,11 @@ dialog input:focus{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px r
   var act = load('start-activity', {}); if (!act || typeof act !== 'object') act = {};
   var kind = 'web';
   function saveSt() { save('start-settings', st); }
+  var isApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]app=1\b/.test(location.search);
+  function effFill() { return typeof st.fill === 'boolean' ? st.fill : isApp; }
+  function effWall() { return typeof st.wall === 'boolean' ? st.wall : !effFill(); }
+  function applyLook() { document.body.classList.toggle('fill', effFill()); document.body.classList.toggle('nowall', !effWall()); }
+  applyLook();
 
   function applyAccent() {
     var c = ACCENTS[st.accent].join(',');
@@ -505,10 +519,12 @@ dialog input:focus{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px r
   var tab = 0, pending = null, filter = '';
   function sw(label, icon, key, after) { return { label: label, icon: icon, type: 'switch', get: function () { return st[key]; }, set: function (v) { st[key] = v; saveSt(); if (after) after(); } }; }
   var TABS = [
-    { name: 'General', cap: 'How the page behaves when you search and open things.', rows: [
+    { name: 'General', cap: 'How the page behaves and fits its window. Fill window drops the wallpaper and inner box for the Dock app.', rows: [
       sw('Open in new tab', 'arrow', 'newTab', renderFavs),
       sw('Remember searches', 'clock', 'remember', renderRecent),
-      sw('Show activity', 'grid', 'activity', applyActivity) ] },
+      sw('Show activity', 'grid', 'activity', applyActivity),
+      { label: 'Fill window', icon: 'home', type: 'switch', get: effFill, set: function (v) { st.fill = v; saveSt(); applyLook(); } },
+      { label: 'Wallpaper', icon: 'images', type: 'switch', get: effWall, set: function (v) { st.wall = v; saveSt(); applyLook(); } } ] },
     { name: 'Search', cap: 'Pick the engine behind the address bar. Typed web addresses always go straight to the site.', rows: Object.keys(ENGINES).map(function (id) {
       return { label: ENGINES[id].name, icon: 'search', type: 'radio', get: function () { return engine === id; }, set: function () { engine = id; save('start-engine', engine); $('bar').action = ENGINES[id].action; renderRecent(); } }; }) },
     { name: 'Appearance', cap: 'Choose the glow color used for focus, switches and highlights.', rows: Object.keys(ACCENTS).map(function (id) {
