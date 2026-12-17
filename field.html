@@ -19,7 +19,7 @@ button,input{font-family:inherit}
 
 /* full-bleed aerial photo */
 .aerial-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#17261b}
-.mosaic{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.95) saturate(1.1) contrast(1.05)}
+.mosaic{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.95) saturate(1.1) contrast(1.05) blur(calc(var(--bl,0) * 1px))}
 .mosaic img{display:block;width:1672px;height:941px}
 .mosaic svg{position:absolute;left:0;top:0;width:1672px;height:941px;overflow:visible}
 .live .aerial-wrap{display:none}
@@ -442,11 +442,18 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     }
     document.addEventListener('visibilitychange', function () { run = !document.hidden; if (run) { last = performance.now(); requestAnimationFrame(frame); } });
     requestAnimationFrame(frame);
-    var tick = false;
-    window.addEventListener('scroll', function () {
-      if (tick) return; tick = true;
-      requestAnimationFrame(function () { tick = false; document.documentElement.style.setProperty('--py', Math.max(-22, -window.scrollY * .06).toFixed(1)); });
-    }, { passive: true });
+    })();
+
+  /* ---- scroll: photo parallax + blur-out ---- */
+  (function () {
+    var root = document.documentElement, tick = false;
+    function upd() {
+      tick = false; var y = window.scrollY || 0;
+      root.style.setProperty('--py', Math.max(-22, -y * .06).toFixed(1));
+      root.style.setProperty('--bl', (Math.min(y / (window.innerHeight * .55), 1) * 16).toFixed(1));
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
   })();
 
   /* ---- accent, switches, appearance sheet ---- */
