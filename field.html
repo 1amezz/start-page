@@ -193,11 +193,12 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 form.bar{transition:transform .3s cubic-bezier(.2,.9,.25,1.1),background .3s,border-color .3s,box-shadow .3s}
 form.bar svg{transition:stroke .3s,filter .3s}
 form.bar:focus-within{transform:scale(1.025);background:rgba(18,28,20,.86);border-color:rgba(var(--accent-rgb),1);animation:barglow 2.4s ease-in-out infinite}
-form.bar:focus-within svg{stroke:var(--accent);filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.9))}
+form.bar:focus-within svg{stroke:var(--accent);filter:drop-shadow(0 0 8px rgba(var(--accent-rgb),1)) drop-shadow(0 0 16px rgba(var(--accent-rgb),.8))}
 @keyframes barglow{
-  0%,100%{box-shadow:0 0 0 1.5px rgba(var(--accent-rgb),.95),0 0 18px rgba(var(--accent-rgb),.7),0 0 44px rgba(var(--accent-rgb),.4),0 18px 44px rgba(0,0,0,.45)}
-  50%{box-shadow:0 0 0 2px rgba(var(--accent-rgb),1),0 0 28px rgba(var(--accent-rgb),.95),0 0 70px rgba(var(--accent-rgb),.6),0 18px 44px rgba(0,0,0,.45)}
+  0%,100%{box-shadow:0 0 0 2px rgba(var(--accent-rgb),1),0 0 22px rgba(var(--accent-rgb),.95),0 0 55px rgba(var(--accent-rgb),.7),0 0 110px rgba(var(--accent-rgb),.4),inset 0 0 18px rgba(var(--accent-rgb),.22),0 18px 44px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 2.5px #fff,0 0 34px rgba(var(--accent-rgb),1),0 0 80px rgba(var(--accent-rgb),.9),0 0 150px rgba(var(--accent-rgb),.6),inset 0 0 28px rgba(var(--accent-rgb),.35),0 18px 44px rgba(0,0,0,.45)}
 }
+
 .bar input{-webkit-tap-highlight-color:transparent;caret-color:var(--accent)}
 
 /* map controls (only when live) */
