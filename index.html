@@ -136,6 +136,39 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 .sw-l{font-size:13px;margin-top:14px;color:rgba(255,255,255,.84)}
 
 @media (prefers-reduced-motion:reduce){.switch,.switch .k{transition:none}.me b{animation:none;opacity:.3}}
+
+/* imagery cards */
+.verts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.vcard{position:relative;display:block;height:116px;padding:0;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.2);background:#222;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.28);transition:transform .2s,box-shadow .2s}
+.vcard svg{position:absolute;inset:0;width:100%;height:100%}
+.vcard:hover,.vcard:focus-visible{transform:translateY(-3px) scale(1.02);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.95),0 0 24px rgba(var(--accent-rgb),.55),0 16px 36px rgba(0,0,0,.3);outline:none}
+.vlab{position:absolute;left:10px;bottom:10px;padding:6px 14px;border-radius:999px;background:rgba(20,20,24,.58);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);font-size:14px;font-weight:500;color:#fff}
+.sky{padding:0;overflow:hidden}
+.skyart{position:relative;height:150px;overflow:hidden;background:linear-gradient(180deg,var(--sky1,#3f8fe0),var(--sky2,#bfe3ff))}
+.skyart svg{position:absolute;left:0;bottom:0;width:100%;height:72px}
+.skyinfo{padding:18px 20px 20px}
+.skyinfo .big{margin-top:10px}
+.stars{position:absolute;inset:0;opacity:0;background:radial-gradient(1.6px 1.6px at 12% 22%,#fff,transparent),radial-gradient(1.4px 1.4px at 28% 54%,#fff,transparent),radial-gradient(1.8px 1.8px at 44% 18%,#fff,transparent),radial-gradient(1.4px 1.4px at 58% 46%,#fff,transparent),radial-gradient(1.6px 1.6px at 72% 24%,#fff,transparent),radial-gradient(1.4px 1.4px at 86% 52%,#fff,transparent),radial-gradient(1.8px 1.8px at 93% 14%,#fff,transparent),radial-gradient(1.4px 1.4px at 6% 60%,#fff,transparent)}
+.body{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%}
+.body.sun{background:radial-gradient(circle,#fff6d6 0 40%,#ffd77a 72%);box-shadow:0 0 30px 10px rgba(255,214,122,.7),0 0 80px 30px rgba(255,190,100,.4)}
+.body.moon{background:radial-gradient(circle at 35% 35%,#fff,#d9deef 60%,#b9c1dd);box-shadow:0 0 24px 8px rgba(200,210,255,.5)}
+
+/* depth */
+:root{--nx:0;--ny:0;--rx:0deg;--ry:0deg;--mx:50%;--my:30%}
+.stage{perspective:1800px}
+.window{position:relative;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .25s ease-out;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 50px 110px rgba(0,0,0,.4)}
+.window::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(560px circle at var(--mx) var(--my),rgba(255,255,255,.17),transparent 55%)}
+.wgrid{position:relative;z-index:1}
+.tabs{transform:translate(calc(var(--nx)*-8px),calc(var(--ny)*-5px));transition:transform .25s ease-out;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.35)}
+.rail{transform:translate(calc(var(--nx)*-12px),calc(var(--ny)*-7px));transition:transform .25s ease-out;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 24px 60px rgba(0,0,0,.35)}
+.scene i{transition:transform .3s ease-out}
+.s-plant{transform:translate(calc(var(--nx)*-30px),calc(var(--ny)*-16px))}
+.s-sofa{transform:translate(calc(var(--nx)*-22px),calc(var(--ny)*-10px))}
+.s-chair{transform:translate(calc(var(--nx)*-36px),calc(var(--ny)*-14px))}
+.s-light{transform:translate(calc(var(--nx)*-12px),calc(var(--ny)*-8px))}
+.floor{width:66%;max-width:760px;height:44px;margin:-34px auto 0;border-radius:50%;background:#000;filter:blur(26px);opacity:.5;pointer-events:none}
+@media (max-width:560px){.verts{grid-template-columns:repeat(2,minmax(0,1fr))}.vcard{height:104px}.floor{display:none}}
+@media (prefers-reduced-motion:reduce){.window,.tabs,.rail,.scene i,.vcard{transition:none}}
 [hidden]{display:none!important}
 @media (max-width:560px){.tabs{flex-wrap:nowrap;padding:6px;gap:0}.tabs button{padding:0 11px;font-size:13.5px}.rail{justify-content:flex-start}.rail .ico:first-child{margin-left:auto}.rail .ico:last-child{margin-right:auto}.big{font-size:48px}.mapcard{min-height:420px}.ctl{flex-direction:column;right:14px;bottom:auto;top:50%;transform:translateY(-50%)}.window{border-radius:36px;padding:10px}}
 </style>
@@ -158,7 +191,14 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
             <input type="search" name="q" id="q" aria-label="Search the web or type an address" placeholder="Search or enter site" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
             <button class="rbtn go" type="submit" aria-label="Go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
           </form>
-          <div class="hint dim">Type a web address to go straight there, or anything else to search with <span id="engineName">Google</span>.</div>
+          <div class="hint dim" id="hint" aria-live="polite">Type a web address to go straight there, or anything else to search with <span id="engineName">Google</span>.</div>
+
+          <div class="verts" role="group" aria-label="Search by type">
+            <button class="vcard" type="button" data-k="images"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gI" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7b58c"/><stop offset="1" stop-color="#7a5fd0"/></linearGradient></defs><rect width="200" height="120" fill="url(#gI)"/><circle cx="144" cy="40" r="16" fill="#ffe6b8"/><path d="M0 120V70l44-34 34 30 38-40 84 64v30z" fill="#3a2e6c"/><path d="M0 120V92l60-26 50 30 90-34v58z" fill="#231a4a" opacity=".92"/></svg><span class="vlab">Images</span></button>
+            <button class="vcard" type="button" data-k="news"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gN" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b232c"/><stop offset="1" stop-color="#34445a"/></linearGradient></defs><rect width="200" height="120" fill="url(#gN)"/><rect x="14" y="14" width="104" height="12" rx="3" fill="#eef1f4"/><rect x="14" y="32" width="78" height="8" rx="3" fill="#b9c3cf"/><rect x="14" y="48" width="104" height="5" rx="2" fill="#7f8fa1"/><rect x="14" y="58" width="96" height="5" rx="2" fill="#7f8fa1"/><rect x="14" y="68" width="100" height="5" rx="2" fill="#7f8fa1"/><rect x="128" y="14" width="58" height="48" rx="6" fill="#586a7e"/><path d="M128 62l22-24 14 14 8-8 14 18z" fill="#8fa2b6"/><rect x="128" y="70" width="58" height="5" rx="2" fill="#7f8fa1"/></svg><span class="vlab">News</span></button>
+            <button class="vcard" type="button" data-k="videos"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="gV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs><rect width="200" height="120" fill="url(#gV)"/><circle cx="100" cy="52" r="44" fill="none" stroke="#fff" stroke-opacity=".14"/><circle cx="100" cy="52" r="30" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-opacity=".5"/><path d="M92 38v28l24-14z" fill="#fff"/><rect x="18" y="100" width="164" height="4" rx="2" fill="#fff" fill-opacity=".25"/><rect x="18" y="100" width="64" height="4" rx="2" fill="#fff"/></svg><span class="vlab">Videos</span></button>
+            <button class="vcard" type="button" data-k="maps"><svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="200" height="120" fill="#12202b"/><g stroke="#243746" stroke-width="1"><path d="M0 30h200M0 60h200M0 90h200M40 0v120M90 0v120M140 0v120"/></g><path d="M-10 100C40 90 60 60 110 56S170 40 210 20" fill="none" stroke="#dfe5ea" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/><path d="M20 120C50 80 100 84 130 66" fill="none" style="stroke:var(--accent)" stroke-width="3" stroke-linecap="round"/><circle cx="130" cy="66" r="14" fill="none" style="stroke:var(--accent)" stroke-opacity=".5"/><circle cx="130" cy="66" r="6" fill="#fff" style="stroke:var(--accent)" stroke-width="3"/></svg><span class="vlab">Maps</span></button>
+          </div>
 
           <section class="mapcard" id="mapcard" aria-label="Map and greeting">
             <svg class="map" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -199,10 +239,14 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
         </div>
 
         <div class="col">
-          <section class="card">
-            <div class="lab"><span class="live-dot"></span>Local time</div>
-            <div class="big rnd" id="time"></div>
-            <div class="dateline dim" id="date"></div>
+          <section class="card sky" id="sky" aria-label="Local time">
+            <div class="skyart" aria-hidden="true"><div class="stars" id="stars"></div><div class="body sun" id="body"></div>
+              <svg viewBox="0 0 400 80" preserveAspectRatio="none"><path d="M0 80V40C80 56 150 20 230 38 300 54 350 30 400 44V80z" fill="#141a28" fill-opacity=".6"/><path d="M0 80V52C60 30 110 60 170 44 230 28 290 58 400 36V80z" fill="#141a28" fill-opacity=".92"/></svg></div>
+            <div class="skyinfo">
+              <div class="lab"><span class="live-dot"></span>Local time</div>
+              <div class="big rnd" id="time"></div>
+              <div class="dateline dim" id="date"></div>
+            </div>
           </section>
 
           <section class="card" aria-label="Day progress">
@@ -230,6 +274,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
       </div>
     </section>
   </div>
+  <div class="floor" aria-hidden="true"></div>
 </main>
 
 <div class="scrim" id="scrim" hidden>
@@ -421,6 +466,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     $('fill').style.width = p + '%'; $('knob').style.left = p + '%';
     $('left').textContent = Math.floor(left / 60) + 'h ' + (left % 60) + 'm left';
     $('trackLabel').setAttribute('aria-label', 'Day progress ' + p.toFixed(1) + ' percent');
+    skyUpdate(d);
   }
 
   /* live map */
@@ -459,6 +505,59 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   $('rec').addEventListener('click', function () { if (map && here) map.setView(here, 16); locate(); });
   $('zin').addEventListener('click', function () { if (map) map.zoomIn(); });
   $('zout').addEventListener('click', function () { if (map) map.zoomOut(); });
+
+
+  /* sky card that follows the real time */
+  var SK = [[0,[11,16,38],[28,42,90]],[5,[26,35,80],[58,74,134]],[6.5,[59,74,134],[242,160,122]],[8,[74,143,216],[169,214,245]],[12,[63,143,224],[191,227,255]],[17,[74,134,208],[242,179,132]],[19,[74,63,134],[240,138,93]],[20.5,[28,33,80],[74,63,134]],[24,[11,16,38],[28,42,90]]];
+  function skyUpdate(d) {
+    var h = d.getHours() + d.getMinutes() / 60, c1 = SK[0][1], c2 = SK[0][2];
+    for (var i = 0; i < SK.length - 1; i++) {
+      var a = SK[i], b = SK[i + 1];
+      if (h >= a[0] && h <= b[0]) {
+        var t = (h - a[0]) / (b[0] - a[0]);
+        var mix = function (x, y) { return 'rgb(' + [0, 1, 2].map(function (k) { return Math.round(x[k] + (y[k] - x[k]) * t); }).join(',') + ')'; };
+        c1 = mix(a[1], b[1]); c2 = mix(a[2], b[2]); break;
+      }
+    }
+    var sky = $('sky'); sky.style.setProperty('--sky1', c1); sky.style.setProperty('--sky2', c2);
+    var day = h >= 6 && h < 18, f = day ? (h - 6) / 12 : ((h >= 18 ? h - 18 : h + 6) / 12);
+    var body = $('body'); body.className = 'body ' + (day ? 'sun' : 'moon');
+    body.style.left = (8 + 84 * f) + '%'; body.style.top = (74 - 56 * Math.sin(Math.PI * f)) + '%';
+    $('stars').style.opacity = h < 5 ? 1 : h < 7 ? (7 - h) / 2 : h > 20 ? 1 : h > 18.5 ? (h - 18.5) / 1.5 : 0;
+  }
+
+  /* search by type */
+  var VERT = {
+    google: { images: ['https://www.google.com/search?tbm=isch&q=', 1], news: ['https://www.google.com/search?tbm=nws&q=', 1], videos: ['https://www.google.com/search?tbm=vid&q=', 1], maps: ['https://www.google.com/maps/search/', 1] },
+    duck:   { images: ['https://duckduckgo.com/?iax=images&ia=images&q=', 1], news: ['https://duckduckgo.com/?iar=news&ia=news&q=', 1], videos: ['https://duckduckgo.com/?iax=videos&ia=videos&q=', 1], maps: ['https://duckduckgo.com/?iaxm=maps&q=', 1] },
+    bing:   { images: ['https://www.bing.com/images/search?q=', 1], news: ['https://www.bing.com/news/search?q=', 1], videos: ['https://www.bing.com/videos/search?q=', 1], maps: ['https://www.bing.com/maps?q=', 1] },
+    brave:  { images: ['https://search.brave.com/images?q=', 1], news: ['https://search.brave.com/news?q=', 1], videos: ['https://search.brave.com/videos?q=', 1], maps: ['https://www.openstreetmap.org/search?query=', 1] }
+  };
+  var hintBase = $('hint').textContent;
+  $('q').addEventListener('input', function () { $('hint').textContent = hintBase; });
+  Array.prototype.forEach.call(document.querySelectorAll('.vcard'), function (btn) {
+    btn.addEventListener('click', function () {
+      var q = $('q').value.trim();
+      if (!q) { $('hint').textContent = 'Type what you want to find first, then pick ' + btn.getAttribute('data-k') + '.'; $('q').focus(); return; }
+      remember(q); renderRecent();
+      open(VERT[engine][btn.getAttribute('data-k')][0] + encodeURIComponent(q));
+    });
+  });
+
+  /* depth: tilt, parallax and a light that follows the pointer */
+  var fine = window.matchMedia('(hover:hover) and (pointer:fine)').matches && !window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if (fine) {
+    var rootStyle = document.documentElement.style, winEl = document.querySelector('.window'), raf = 0, px = 0, py = 0;
+    var apply = function () {
+      raf = 0;
+      var nx = px / window.innerWidth * 2 - 1, ny = py / window.innerHeight * 2 - 1, r = winEl.getBoundingClientRect();
+      rootStyle.setProperty('--nx', nx.toFixed(3)); rootStyle.setProperty('--ny', ny.toFixed(3));
+      rootStyle.setProperty('--rx', (-ny * 2.6).toFixed(2) + 'deg'); rootStyle.setProperty('--ry', (nx * 3.2).toFixed(2) + 'deg');
+      rootStyle.setProperty('--mx', (px - r.left).toFixed(0) + 'px'); rootStyle.setProperty('--my', (py - r.top).toFixed(0) + 'px');
+    };
+    document.addEventListener('pointermove', function (e) { px = e.clientX; py = e.clientY; if (!raf) raf = requestAnimationFrame(apply); });
+    document.addEventListener('pointerleave', function () { px = window.innerWidth / 2; py = window.innerHeight / 3; if (!raf) raf = requestAnimationFrame(apply); });
+  }
 
   applyAccent(); renderSwitches(); renderEngines(); renderRecent(); syncRailTargets();
   tick(); setInterval(tick, 15000);
