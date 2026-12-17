@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Start">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;color:#f4f4f6;background:#14171c;-webkit-font-smoothing:antialiased}
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#8a6f62 0%,#6d5f63 28%,#3d4650 52%,#22343f 70%,#14202a 100%)}
+.scene i{position:absolute;display:block;border-radius:50%;filter:blur(60px)}
+.sun{width:60vmax;height:30vmax;left:-10vmax;top:-8vmax;background:#e9b89a;opacity:.55}
+.sea{width:120vmax;height:34vmax;right:-30vmax;bottom:-10vmax;background:#2f6a7e;opacity:.7}
+.cliff{width:46vmax;height:34vmax;left:-14vmax;bottom:-8vmax;background:#10151a;opacity:.95;filter:blur(70px)}
+.mist{width:70vmax;height:20vmax;left:20vmax;top:34vh;background:#c9b6aa;opacity:.18}
+.wrap{max-width:880px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px max(56px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px}
+.glass{background:rgba(24,26,32,.52);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(28px) saturate(150%);-webkit-backdrop-filter:blur(28px) saturate(150%);box-shadow:0 20px 60px rgba(0,0,0,.28)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logo{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+.engines{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px}
+.engines button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.88);font:500 14px inherit;font-family:inherit;cursor:pointer}
+.engines button[aria-pressed=true]{background:#fff;color:#111}
+.hero{text-align:center;padding:18px 0 4px}
+.hello{font-size:16px;font-weight:500;color:rgba(255,255,255,.88)}
+.time{font-size:clamp(64px,16vw,96px);line-height:1.05;font-weight:200;letter-spacing:-3px;margin-top:4px}
+.date{font-size:16px;color:rgba(255,255,255,.82);margin-top:6px}
+form.bar{display:flex;align-items:center;gap:12px;height:68px;padding:0 10px 0 24px;border-radius:34px}
+form.bar:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 20px 60px rgba(0,0,0,.4),0 0 0 4px rgba(255,255,255,.1)}
+.bar input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:none;color:#fff;font:inherit;font-size:17px;-webkit-appearance:none}
+.bar input::placeholder{color:rgba(255,255,255,.68)}
+.bar button{flex:none;min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#fff;color:#111;font:600 15px inherit;font-family:inherit;cursor:pointer}
+.card{padding:22px;border-radius:28px;display:flex;flex-direction:column;gap:14px}
+.card h2{margin:0;font-size:15px;font-weight:600}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:inherit;font-size:14px;font-weight:500}
+.tile:hover{background:rgba(255,255,255,.16)}
+.mark{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.09);color:#f4f4f6;font:14px inherit;font-family:inherit;cursor:pointer}
+.chip:hover{background:rgba(255,255,255,.17)}
+.ghost{min-height:44px;padding:0 14px;border:0;background:transparent;color:rgba(255,255,255,.82);font:14px inherit;font-family:inherit;cursor:pointer}
+.empty,.foot{font-size:14px;color:rgba(255,255,255,.76)}
+.foot{text-align:center;font-size:13px}
+[hidden]{display:none!important}
+@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><i class="sun"></i><i class="mist"></i><i class="sea"></i><i class="cliff"></i></div>
+<main class="wrap">
+  <div class="top">
+    <div class="logo glass" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f4f6" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+    <div class="engines glass" role="group" aria-label="Search engine" id="engines"></div>
+  </div>
+
+  <div class="hero">
+    <div class="hello" id="hello"></div>
+    <div class="time" id="time"></div>
+    <div class="date" id="date"></div>
+  </div>
+
+  <form class="bar glass" id="bar" action="https://www.google.com/search" method="get" role="search">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input type="search" name="q" id="q" aria-label="Search the web" placeholder="Search the web" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button type="submit">Search</button>
+  </form>
+
+  <section class="card glass">
+    <h2>Quick links</h2>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="card glass">
+    <div class="row"><h2>Recent searches</h2><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
+    <div class="empty" id="empty">Your searches will show up here.</div>
+    <div class="chips" id="recent"></div>
+  </section>
+
+  <div class="foot">Searches use <span id="engineName">Google</span>.</div>
+</main>
+
+<script>
+(function () {
+  var ENGINES = {
+    google: { name: 'Google', action: 'https://www.google.com/search' },
+    duck:   { name: 'DuckDuckGo', action: 'https://duckduckgo.com/' },
+    bing:   { name: 'Bing', action: 'https://www.bing.com/search' },
+    brave:  { name: 'Brave', action: 'https://search.brave.com/search' }
+  };
+  var LINKS = [
+    ['Yt', 'YouTube', 'https://www.youtube.com'], ['Gm', 'Gmail', 'https://mail.google.com'],
+    ['Mp', 'Maps', 'https://www.google.com/maps'], ['Dr', 'Drive', 'https://drive.google.com'],
+    ['Gh', 'GitHub', 'https://github.com'], ['Rd', 'Reddit', 'https://www.reddit.com'],
+    ['No', 'Notion', 'https://www.notion.so'], ['Nw', 'News', 'https://news.google.com']
+  ];
+  var $ = function (id) { return document.getElementById(id); };
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var engine = load('start-engine', 'google');
+  if (!ENGINES[engine]) engine = 'google';
+  var recent = load('start-recent', []);
+  if (!Array.isArray(recent)) recent = [];
+
+  function renderEngines() {
+    var box = $('engines'); box.textContent = '';
+    Object.keys(ENGINES).forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = ENGINES[id].name;
+      b.setAttribute('aria-pressed', id === engine ? 'true' : 'false');
+      b.addEventListener('click', function () { engine = id; save('start-engine', id); renderEngines(); });
+      box.appendChild(b);
+    });
+    $('bar').action = ENGINES[engine].action;
+    $('engineName').textContent = ENGINES[engine].name;
+  }
+  function renderRecent() {
+    var box = $('recent'); box.textContent = '';
+    recent.forEach(function (t) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'chip'; b.textContent = t;
+      b.addEventListener('click', function () { $('q').value = t; submit(); });
+      box.appendChild(b);
+    });
+    $('empty').hidden = recent.length > 0;
+    $('clear').hidden = recent.length === 0;
+  }
+  function submit() {
+    var t = $('q').value.trim();
+    if (!t) return;
+    recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 6);
+    save('start-recent', recent);
+    $('bar').submit();
+  }
+  $('bar').addEventListener('submit', function (e) {
+    var t = $('q').value.trim();
+    if (!t) { e.preventDefault(); return; }
+    recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 6);
+    save('start-recent', recent);
+  });
+  $('clear').addEventListener('click', function () { recent = []; save('start-recent', recent); renderRecent(); });
+
+  var tiles = $('tiles');
+  LINKS.forEach(function (l) {
+    var a = document.createElement('a'); a.className = 'tile'; a.href = l[2];
+    var m = document.createElement('div'); m.className = 'mark'; m.textContent = l[0];
+    var s = document.createElement('div'); s.textContent = l[1];
+    a.appendChild(m); a.appendChild(s); tiles.appendChild(a);
+  });
+
+  function tick() {
+    var d = new Date(), h = d.getHours();
+    $('hello').textContent = h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    $('time').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    $('date').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+  tick(); setInterval(tick, 15000);
+  renderEngines(); renderRecent();
+})();
+</script>
+</body>
+</html>
