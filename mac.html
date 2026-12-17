@@ -195,12 +195,24 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 .fill .stop{background:transparent}
 .fill .tabsel{left:16px}
 .fill .pn{display:none!important}
+
+/* native Mac app (Electron): frosted window, no wallpaper, draggable top strip */
+.native,.native.fill,.native.nowall{background:transparent!important}
+.native .wall{display:none}
+.native::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(14,18,15,.4)}
+.dragbar{display:none}
+.native .dragbar{display:block;position:fixed;left:0;right:0;top:0;height:86px;z-index:15;-webkit-app-region:drag}
+.native .toolbar,.native .hint{-webkit-app-region:no-drag}
+.native .colm,.native .bigcard,.native .card{-webkit-backdrop-filter:none;backdrop-filter:none}
+.native .colm{background:rgba(0,0,0,.22)}
+.native .card,.native .bigcard{background:rgba(255,255,255,.08)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .nosel .tabsel{display:none}
 </style>
 </head>
 <body>
 <div class="wall" aria-hidden="true"><i></i></div>
+<div class="dragbar" aria-hidden="true"></div>
 
 <!-- floating Safari-style toolbar -->
 <header class="toolbar">
@@ -344,7 +356,8 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
   var act = load('start-activity', {}); if (!act || typeof act !== 'object') act = {};
   var kind = 'web';
   function saveSt() { save('start-settings', st); }
-  var isApp = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]app=1\b/.test(location.search);
+  var isNative = /Electron\//.test(navigator.userAgent); if (isNative) document.body.classList.add('native');
+  var isApp = isNative || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]app=1\b/.test(location.search);
   function effFill() { return typeof st.fill === 'boolean' ? st.fill : isApp; }
   function effWall() { return typeof st.wall === 'boolean' ? st.wall : !effFill(); }
   function applyLook() { document.body.classList.toggle('fill', effFill()); document.body.classList.toggle('nowall', !effWall()); }

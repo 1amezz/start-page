@@ -1,0 +1,16 @@
+{
+  "name": "start-mac",
+  "productName": "Start",
+  "version": "1.0.0",
+  "description": "Frosted, frameless Mac window for the Start page.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-packager . Start --overwrite --icon=icon.icns --out=dist"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.1"
+  }
+}
