@@ -4,85 +4,184 @@
 <meta charset="utf-8">
 <title>Start</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d2026">
+<meta name="theme-color" content="#0b0b0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Start">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;color:#f4f4f6;background:#14171c;-webkit-font-smoothing:antialiased}
-.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#8a6f62 0%,#6d5f63 28%,#3d4650 52%,#22343f 70%,#14202a 100%)}
-.scene i{position:absolute;display:block;border-radius:50%;filter:blur(60px)}
-.sun{width:60vmax;height:30vmax;left:-10vmax;top:-8vmax;background:#e9b89a;opacity:.55}
-.sea{width:120vmax;height:34vmax;right:-30vmax;bottom:-10vmax;background:#2f6a7e;opacity:.7}
-.cliff{width:46vmax;height:34vmax;left:-14vmax;bottom:-8vmax;background:#10151a;opacity:.95;filter:blur(70px)}
-.mist{width:70vmax;height:20vmax;left:20vmax;top:34vh;background:#c9b6aa;opacity:.18}
-.wrap{max-width:880px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px max(56px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:22px}
-.glass{background:rgba(24,26,32,.52);border:1px solid rgba(255,255,255,.15);backdrop-filter:blur(28px) saturate(150%);-webkit-backdrop-filter:blur(28px) saturate(150%);box-shadow:0 20px 60px rgba(0,0,0,.28)}
-.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-.logo{width:48px;height:48px;border-radius:16px;display:flex;align-items:center;justify-content:center}
-.engines{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:999px}
-.engines button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.88);font:500 14px inherit;font-family:inherit;cursor:pointer}
-.engines button[aria-pressed=true]{background:#fff;color:#111}
-.hero{text-align:center;padding:18px 0 4px}
-.hello{font-size:16px;font-weight:500;color:rgba(255,255,255,.88)}
-.time{font-size:clamp(64px,16vw,96px);line-height:1.05;font-weight:200;letter-spacing:-3px;margin-top:4px}
-.date{font-size:16px;color:rgba(255,255,255,.82);margin-top:6px}
-form.bar{display:flex;align-items:center;gap:12px;height:68px;padding:0 10px 0 24px;border-radius:34px}
-form.bar:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 20px 60px rgba(0,0,0,.4),0 0 0 4px rgba(255,255,255,.1)}
-.bar input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:none;color:#fff;font:inherit;font-size:17px;-webkit-appearance:none}
-.bar input::placeholder{color:rgba(255,255,255,.68)}
-.bar button{flex:none;min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#fff;color:#111;font:600 15px inherit;font-family:inherit;cursor:pointer}
-.card{padding:22px;border-radius:28px;display:flex;flex-direction:column;gap:14px}
-.card h2{margin:0;font-size:15px;font-weight:600}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.tile{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);text-decoration:none;color:inherit;font-size:14px;font-weight:500}
-.tile:hover{background:rgba(255,255,255,.16)}
-.mark{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.09);color:#f4f4f6;font:14px inherit;font-family:inherit;cursor:pointer}
-.chip:hover{background:rgba(255,255,255,.17)}
-.ghost{min-height:44px;padding:0 14px;border:0;background:transparent;color:rgba(255,255,255,.82);font:14px inherit;font-family:inherit;cursor:pointer}
-.empty,.foot{font-size:14px;color:rgba(255,255,255,.76)}
-.foot{text-align:center;font-size:13px}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;color:#f2f2f3;background:#0b0b0c;-webkit-font-smoothing:antialiased}
+button,input{font-family:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 18px max(40px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.card{background:linear-gradient(160deg,#1b1b1c 0%,#131314 62%);border:1px solid rgba(255,255,255,.07);border-radius:28px}
+.sub{color:#9c9ca1}
+
+/* header */
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mark-logo{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center}
+.nav{display:flex;flex-wrap:wrap;gap:8px}
+.nav button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;background:transparent;color:#a9a9ae;font-size:15px;font-weight:400;cursor:pointer}
+.nav button:hover{color:#fff}
+.nav button[aria-pressed=true]{background:#2a2a2d;border-color:rgba(255,255,255,.1);color:#fff}
+
+/* layout */
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:900px){
+  .grid{grid-template-columns:420px minmax(0,1fr);grid-template-areas:"top terrain" "bottom terrain"}
+  .top{grid-area:top}.bottom{grid-area:bottom}.terrain{grid-area:terrain}
+}
+
+/* stat cards */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stat{padding:20px 22px 22px;display:flex;flex-direction:column;gap:18px;min-height:150px}
+.stat .lab{display:flex;align-items:center;gap:10px;font-size:15px;color:#c9c9cd}
+.dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
+.num{font-size:54px;line-height:1;font-weight:200;letter-spacing:-2px;margin-top:auto;white-space:nowrap}
+.num small{font-size:18px;letter-spacing:0;margin-left:5px;color:#9c9ca1;font-weight:300}
+
+/* search */
+.search{padding:22px}
+.search .lab{font-size:15px;color:#c9c9cd}
+form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
+.bar input{flex:1;min-width:0;height:56px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:0;outline:none;color:#fff;font-size:26px;font-weight:300;letter-spacing:-.5px;-webkit-appearance:none}
+.bar input::placeholder{color:#8d8d92}
+.bar input:focus{border-bottom-color:#ff8a3d}
+.bar button{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:#f2f2f3;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.hint{margin-top:14px;font-size:13px;line-height:1.45}
+
+/* day progress */
+.day{padding:22px}
+.day .row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.day .lab{font-size:15px;color:#c9c9cd}
+.pct{font-size:50px;line-height:1;font-weight:200;letter-spacing:-2px;margin-top:12px}
+.pct small{font-size:18px;color:#9c9ca1;letter-spacing:0;margin-left:3px;font-weight:300}
+.track{position:relative;height:6px;border-radius:3px;background:#2a2a2d;margin:26px 8px 12px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#5a3a22,#ff8a3d)}
+.knob{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#f2f2f3;border:4px solid #ff8a3d}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:#8d8d92;margin:0 2px}
+
+/* terrain */
+.terrain{position:relative;min-height:420px;border-radius:32px;overflow:hidden;border:1px solid rgba(255,255,255,.07);background:#0a1114}
+.terrain svg.map{position:absolute;inset:0;width:100%;height:100%}
+.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,11,.92) 0%,rgba(10,10,11,.55) 38%,rgba(10,10,11,0) 70%),linear-gradient(0deg,rgba(10,10,11,.7) 0%,rgba(10,10,11,0) 40%)}
+.title{position:absolute;left:28px;top:26px;right:20px}
+.title h1{margin:0;font-size:clamp(34px,5.2vw,58px);line-height:1.05;font-weight:200;font-style:italic;letter-spacing:-1.5px}
+.pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;min-height:44px;padding:0 18px;border-radius:999px;background:rgba(30,30,32,.7);border:1px solid rgba(255,255,255,.1);font-size:14px;color:#dcdce0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.pill i{width:8px;height:8px;border-radius:50%;background:#3ddc84}
+.float{position:absolute;left:20px;bottom:20px;width:min(360px,calc(100% - 40px));padding:18px;border-radius:26px;background:rgba(32,32,34,.58);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%)}
+.float .row{display:flex;align-items:center;justify-content:space-between}
+.float h2{margin:0;font-size:14px;font-weight:500;color:#dcdce0}
+.ghost{min-height:44px;padding:0 10px;border:0;background:transparent;color:#a9a9ae;font-size:13px;cursor:pointer}
+.rec{display:flex;flex-direction:column}
+.rec button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 4px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:#f2f2f3;font-size:15px;text-align:left;cursor:pointer}
+.rec button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec button:hover{color:#ff8a3d}
+.empty{font-size:14px;color:#a9a9ae;margin-top:4px}
+
+/* links */
+.links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.link{display:flex;flex-direction:column;justify-content:space-between;gap:26px;min-height:118px;padding:18px 20px;text-decoration:none;color:inherit}
+.link:hover{background:linear-gradient(160deg,#242426 0%,#19191a 62%)}
+.link .top2{display:flex;align-items:center;justify-content:space-between}
+.mk{width:38px;height:38px;border-radius:12px;background:#0d0d0e;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#dcdce0}
+.link .nm{font-size:17px;font-weight:300}
+@media (max-width:560px){.nav{gap:2px}.nav button{padding:0 13px;font-size:14px}.bar input{font-size:21px}.links{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:44px}}
 [hidden]{display:none!important}
-@media (max-width:560px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<div class="scene" aria-hidden="true"><i class="sun"></i><i class="mist"></i><i class="sea"></i><i class="cliff"></i></div>
 <main class="wrap">
-  <div class="top">
-    <div class="logo glass" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f4f4f6" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
-    <div class="engines glass" role="group" aria-label="Search engine" id="engines"></div>
+
+  <header class="head">
+    <div class="mark-logo" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#f2f2f3" stroke-width="2.4" stroke-linecap="round"><path d="M6 24L22 6M11 29L29 9M17 30L30 16M4 17L15 5"/></svg>
+    </div>
+    <nav class="nav" id="engines" aria-label="Search engine"></nav>
+  </header>
+
+  <div class="grid">
+    <div class="col top">
+      <div class="stats">
+        <div class="card stat">
+          <div class="lab"><span class="dot" style="background:#123222"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Local time</div>
+          <div class="num" id="time"></div>
+        </div>
+        <div class="card stat">
+          <div class="lab"><span class="dot" style="background:#3a2214"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="weekday">Today</span></div>
+          <div class="num" id="day"></div>
+        </div>
+      </div>
+
+      <section class="card search">
+        <div class="lab">Search</div>
+        <form class="bar" id="bar" action="https://www.google.com/search" method="get" role="search">
+          <input type="search" name="q" id="q" aria-label="Search the web or type an address" placeholder="Search or enter site" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+          <button type="submit" aria-label="Go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <div class="hint sub">Type a web address to go straight there, or anything else to search with <span id="engineName">Google</span>.</div>
+      </section>
+    </div>
+
+    <section class="terrain" aria-label="Greeting and recent searches">
+      <svg class="map" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <filter id="rock" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="5" seed="11"/>
+            <feColorMatrix type="matrix" values="0 0 0 0 .42  0 0 0 0 .44  0 0 0 0 .43  1.9 0 0 0 -.55"/>
+          </filter>
+          <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+          <clipPath id="land"><path d="M430 0 L800 0 L800 640 L560 640 C600 560 520 520 540 450 C560 380 470 340 500 270 C520 220 440 190 450 130 C456 80 420 40 430 0 Z"/></clipPath>
+        </defs>
+        <rect width="800" height="640" fill="#091219"/>
+        <path d="M200 160 C260 120 340 150 330 230 C320 300 220 320 190 260 C170 220 170 190 200 160 Z" fill="#0d2430" opacity=".8"/>
+        <g clip-path="url(#land)">
+          <rect width="800" height="640" fill="#3a3d3c"/>
+          <rect width="800" height="640" filter="url(#rock)"/>
+          <g filter="url(#soft)" opacity=".85">
+            <ellipse cx="660" cy="150" rx="150" ry="60" fill="#2b4a2d"/>
+            <ellipse cx="700" cy="430" rx="130" ry="110" fill="#365a33"/>
+            <ellipse cx="610" cy="560" rx="90" ry="50" fill="#4a5a2a"/>
+          </g>
+          <path d="M800 220 C740 200 700 250 720 300 C735 340 800 340 800 340 Z" fill="#14303d"/>
+        </g>
+        <g fill="none" stroke="#e9e9ea" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round">
+          <path d="M455 40 C500 120 470 200 510 280 C540 340 520 400 560 470 C590 520 640 560 700 600"/>
+          <path d="M510 280 C580 270 640 300 700 270 C740 250 780 250 800 240"/>
+          <path d="M540 450 C610 430 680 440 740 400"/>
+        </g>
+        <path d="M600 40 C640 120 700 150 720 230 C735 290 700 340 730 420" fill="none" stroke="#c7a83a" stroke-width="2.2" opacity=".9"/>
+        <g fill="#161617" stroke="#f2f2f3" stroke-width="2"><circle cx="455" cy="40" r="9"/><circle cx="510" cy="280" r="9"/><circle cx="560" cy="470" r="9"/><circle cx="700" cy="600" r="9"/></g>
+        <circle cx="520" cy="336" r="44" fill="none" stroke="#f2f2f3" stroke-opacity=".5" stroke-dasharray="3 5"/>
+        <circle cx="520" cy="336" r="14" fill="#2a2a2d" stroke="#f2f2f3" stroke-opacity=".8" stroke-width="2"/>
+        <circle cx="742" cy="236" r="9" fill="#3b82f6"/><circle cx="784" cy="300" r="8" fill="#ef6b8a"/><circle cx="716" cy="506" r="8" fill="#d8c43a"/>
+      </svg>
+      <div class="shade"></div>
+
+      <div class="title">
+        <h1 id="hello">Good day</h1>
+        <div class="pill"><i></i><span id="pillText">Searching with Google</span></div>
+      </div>
+
+      <div class="float">
+        <div class="row"><h2>Recent searches</h2><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
+        <div class="empty" id="empty">Your searches will show up here.</div>
+        <div class="rec" id="recent"></div>
+      </div>
+    </section>
+
+    <div class="col bottom">
+      <section class="card day" aria-label="Day progress">
+        <div class="row"><div class="lab">Day progress</div><div class="sub" style="font-size:13px" id="left"></div></div>
+        <div class="pct"><span id="pct">0</span><small>%</small></div>
+        <div class="track" role="img" id="trackLabel" aria-label="Day progress"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+        <div class="ticks" aria-hidden="true"><span>12AM</span><span>6AM</span><span>12PM</span><span>6PM</span><span>12AM</span></div>
+      </section>
+    </div>
   </div>
 
-  <div class="hero">
-    <div class="hello" id="hello"></div>
-    <div class="time" id="time"></div>
-    <div class="date" id="date"></div>
-  </div>
-
-  <form class="bar glass" id="bar" action="https://www.google.com/search" method="get" role="search">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input type="search" name="q" id="q" aria-label="Search the web" placeholder="Search the web" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-    <button type="submit">Search</button>
-  </form>
-
-  <section class="card glass">
-    <h2>Quick links</h2>
-    <div class="tiles" id="tiles"></div>
-  </section>
-
-  <section class="card glass">
-    <div class="row"><h2>Recent searches</h2><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
-    <div class="empty" id="empty">Your searches will show up here.</div>
-    <div class="chips" id="recent"></div>
-  </section>
-
-  <div class="foot">Searches use <span id="engineName">Google</span>.</div>
+  <section class="links" id="tiles" aria-label="Quick links"></section>
 </main>
 
 <script>
@@ -99,6 +198,7 @@ form.bar:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 20px 60px 
     ['Gh', 'GitHub', 'https://github.com'], ['Rd', 'Reddit', 'https://www.reddit.com'],
     ['No', 'Notion', 'https://www.notion.so'], ['Nw', 'News', 'https://news.google.com']
   ];
+  var ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9c9ca1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
   var $ = function (id) { return document.getElementById(id); };
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -119,46 +219,66 @@ form.bar:focus-within{border-color:rgba(255,255,255,.45);box-shadow:0 20px 60px 
     });
     $('bar').action = ENGINES[engine].action;
     $('engineName').textContent = ENGINES[engine].name;
+    $('pillText').textContent = 'Searching with ' + ENGINES[engine].name;
   }
+
+  function looksLikeUrl(t) {
+    if (/\s/.test(t)) return false;
+    if (/^https?:\/\/\S+$/i.test(t)) return true;
+    return /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(t);
+  }
+  function remember(t) {
+    recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 5);
+    save('start-recent', recent);
+  }
+  function go(raw) {
+    var t = (raw || '').trim();
+    if (!t) return;
+    if (looksLikeUrl(t)) { window.location.href = /^https?:\/\//i.test(t) ? t : 'https://' + t; return; }
+    remember(t);
+    window.location.href = ENGINES[engine].action + '?q=' + encodeURIComponent(t);
+  }
+
   function renderRecent() {
     var box = $('recent'); box.textContent = '';
     recent.forEach(function (t) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'chip'; b.textContent = t;
-      b.addEventListener('click', function () { $('q').value = t; submit(); });
+      b.type = 'button';
+      var s = document.createElement('span'); s.textContent = t;
+      b.appendChild(s); b.insertAdjacentHTML('beforeend', ARROW);
+      b.addEventListener('click', function () { go(t); });
       box.appendChild(b);
     });
     $('empty').hidden = recent.length > 0;
     $('clear').hidden = recent.length === 0;
   }
-  function submit() {
-    var t = $('q').value.trim();
-    if (!t) return;
-    recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 6);
-    save('start-recent', recent);
-    $('bar').submit();
-  }
-  $('bar').addEventListener('submit', function (e) {
-    var t = $('q').value.trim();
-    if (!t) { e.preventDefault(); return; }
-    recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 6);
-    save('start-recent', recent);
-  });
+  $('bar').addEventListener('submit', function (e) { e.preventDefault(); go($('q').value); });
   $('clear').addEventListener('click', function () { recent = []; save('start-recent', recent); renderRecent(); });
 
   var tiles = $('tiles');
   LINKS.forEach(function (l) {
-    var a = document.createElement('a'); a.className = 'tile'; a.href = l[2];
-    var m = document.createElement('div'); m.className = 'mark'; m.textContent = l[0];
-    var s = document.createElement('div'); s.textContent = l[1];
-    a.appendChild(m); a.appendChild(s); tiles.appendChild(a);
+    var a = document.createElement('a'); a.className = 'card link'; a.href = l[2];
+    a.innerHTML = '<div class="top2"><div class="mk"></div>' + ARROW + '</div><div class="nm"></div>';
+    a.querySelector('.mk').textContent = l[0];
+    a.querySelector('.nm').textContent = l[1];
+    tiles.appendChild(a);
   });
 
   function tick() {
     var d = new Date(), h = d.getHours();
     $('hello').textContent = h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    $('time').textContent = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    $('date').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+    var t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?(AM|PM)$/i, '');
+    var ap = (d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).match(/(AM|PM)$/i) || [''])[0];
+    $('time').innerHTML = ''; $('time').appendChild(document.createTextNode(t));
+    if (ap) { var s = document.createElement('small'); s.textContent = ap; $('time').appendChild(s); }
+    $('weekday').textContent = d.toLocaleDateString([], { weekday: 'long' });
+    $('day').innerHTML = ''; $('day').appendChild(document.createTextNode(String(d.getDate())));
+    var m = document.createElement('small'); m.textContent = d.toLocaleDateString([], { month: 'short' }); $('day').appendChild(m);
+    var mins = h * 60 + d.getMinutes(), p = mins / 1440 * 100, left = 1440 - mins;
+    $('pct').textContent = p.toFixed(1);
+    $('fill').style.width = p + '%'; $('knob').style.left = p + '%';
+    $('left').textContent = Math.floor(left / 60) + 'h ' + (left % 60) + 'm left';
+    $('trackLabel').setAttribute('aria-label', 'Day progress ' + p.toFixed(1) + ' percent');
   }
   tick(); setInterval(tick, 15000);
   renderEngines(); renderRecent();
