@@ -192,12 +192,12 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 /* search bar glow on focus */
 form.bar{transition:transform .3s cubic-bezier(.2,.9,.25,1.1),background .3s,border-color .3s,box-shadow .3s}
 form.bar svg{transition:stroke .3s,filter .3s}
-form.bar:focus-within{transform:scale(1.025);background:rgba(18,28,20,.86);border-color:rgba(var(--accent-rgb),1);box-shadow:0 0 0 2px rgba(var(--accent-rgb),1),0 0 24px rgba(var(--accent-rgb),.9),0 0 60px rgba(var(--accent-rgb),.6),0 0 110px rgba(var(--accent-rgb),.32),inset 0 0 18px rgba(var(--accent-rgb),.22),0 18px 44px rgba(0,0,0,.45);animation:barflash .9s cubic-bezier(.2,.8,.3,1)}
+form.bar:focus-within{transform:scale(1.025);background:rgba(18,28,20,.86);border-color:rgba(var(--accent-rgb),1);box-shadow:0 0 0 1.5px rgba(var(--accent-rgb),.9),0 0 16px rgba(var(--accent-rgb),.6),0 0 40px rgba(var(--accent-rgb),.34),0 0 74px rgba(var(--accent-rgb),.16),inset 0 0 12px rgba(var(--accent-rgb),.12),0 18px 44px rgba(0,0,0,.45);animation:barflash .9s cubic-bezier(.2,.8,.3,1)}
 form.bar:focus-within svg{stroke:var(--accent);filter:drop-shadow(0 0 8px rgba(var(--accent-rgb),1)) drop-shadow(0 0 16px rgba(var(--accent-rgb),.8))}
 @keyframes barflash{
   0%{box-shadow:0 0 0 1px rgba(var(--accent-rgb),.5),0 0 6px rgba(var(--accent-rgb),.2),0 18px 44px rgba(0,0,0,.45)}
   30%{box-shadow:0 0 0 3px #fff,0 0 40px rgba(var(--accent-rgb),1),0 0 90px rgba(var(--accent-rgb),.95),0 0 170px rgba(var(--accent-rgb),.65),inset 0 0 32px rgba(var(--accent-rgb),.4),0 18px 44px rgba(0,0,0,.45)}
-  100%{box-shadow:0 0 0 2px rgba(var(--accent-rgb),1),0 0 24px rgba(var(--accent-rgb),.9),0 0 60px rgba(var(--accent-rgb),.6),0 0 110px rgba(var(--accent-rgb),.32),inset 0 0 18px rgba(var(--accent-rgb),.22),0 18px 44px rgba(0,0,0,.45)}
+  100%{box-shadow:0 0 0 1.5px rgba(var(--accent-rgb),.9),0 0 16px rgba(var(--accent-rgb),.6),0 0 40px rgba(var(--accent-rgb),.34),0 0 74px rgba(var(--accent-rgb),.16),inset 0 0 12px rgba(var(--accent-rgb),.12),0 18px 44px rgba(0,0,0,.45)}
 }
 
 
