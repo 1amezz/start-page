@@ -4,216 +4,221 @@
 <meta charset="utf-8">
 <title>Start</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0c">
+<meta name="theme-color" content="#8e8a85">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Start">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="vendor/leaflet.css">
 <style>
+:root{--accent:rgb(139,108,255);--accent-rgb:139,108,255}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;color:#f2f2f3;background:#0b0b0c;-webkit-font-smoothing:antialiased}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;color:#fff;background:#4a3a32;-webkit-font-smoothing:antialiased}
 button,input{font-family:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 18px max(40px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-.card{background:linear-gradient(160deg,#1b1b1c 0%,#131314 62%);border:1px solid rgba(255,255,255,.07);border-radius:28px}
-.sub{color:#9c9ca1}
+.rnd{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 
-/* header */
-.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.mark-logo{width:46px;height:46px;flex:none;display:flex;align-items:center;justify-content:center}
-.nav{display:flex;flex-wrap:wrap;gap:8px}
-.nav button{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid transparent;background:transparent;color:#a9a9ae;font-size:15px;font-weight:400;cursor:pointer}
-.nav button:hover{color:#fff}
-.nav button[aria-pressed=true]{background:#2a2a2d;border-color:rgba(255,255,255,.1);color:#fff}
+/* the room behind the glass */
+.scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(180deg,#d4cfc8 0%,#bdb8b0 46%,#5a463b 60%,#2d231e 100%)}
+.scene i{position:absolute;display:block;border-radius:50%;filter:blur(46px)}
+.s-light{width:38vmax;height:46vmax;right:-8vmax;top:-10vmax;background:#f6f1e8;opacity:.9}
+.s-plant{width:20vmax;height:34vmax;left:-6vmax;top:16vmax;background:#2c4730;opacity:.85}
+.s-sofa{width:46vmax;height:20vmax;left:-8vmax;bottom:-4vmax;background:#77777a;opacity:.9}
+.s-chair{width:22vmax;height:26vmax;right:-4vmax;bottom:-8vmax;background:#c2541f;opacity:.9}
+.s-art{width:26vmax;height:14vmax;left:24vmax;top:6vmax;background:#9b948b;opacity:.5}
 
-/* layout */
-.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+/* glass */
+.glass{background:rgba(38,37,36,.58);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(40px) saturate(150%);backdrop-filter:blur(40px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 30px 80px rgba(0,0,0,.28)}
+.card{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.13);border-radius:28px;padding:20px}
+.dim{color:rgba(255,255,255,.84)}
+.lab{font-size:15px;font-weight:500;display:flex;align-items:center;gap:10px}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent),0 0 16px rgba(var(--accent-rgb),.9),0 0 30px rgba(var(--accent-rgb),.6)}
+
+.shell{max-width:1180px;margin:0 auto;padding:max(22px,env(safe-area-inset-top)) 16px max(40px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:22px}
+
+/* top tab bar */
+.tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:8px;border-radius:999px}
+.tabs button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:rgba(255,255,255,.9);font-size:15px;font-weight:500;cursor:pointer}
+.tabs button:hover{background:rgba(255,255,255,.1)}
+.tabs button[aria-pressed=true]{background:rgba(255,255,255,.22);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.tabs button[aria-pressed=true]::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent),0 0 14px rgba(var(--accent-rgb),.9)}
+
+/* stage: rail + window */
+.stage{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:center}
+@media (min-width:900px){.stage{grid-template-columns:74px minmax(0,1fr);gap:18px}}
+.rail{display:flex;flex-direction:row;gap:6px;padding:8px;border-radius:999px;overflow-x:auto;justify-content:center}
+@media (min-width:900px){.rail{flex-direction:column;overflow:visible;padding:10px 8px}}
+.ico{flex:none;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none}
+.ico:hover,.ico:focus-visible{background:rgba(255,255,255,.2);outline:none;box-shadow:0 0 0 1px rgba(var(--accent-rgb),.9),0 0 18px rgba(var(--accent-rgb),.7)}
+
+.window{border-radius:44px;padding:14px}
+.wgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:900px){.wgrid{grid-template-columns:minmax(0,1fr) 340px}}
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
-@media (min-width:900px){
-  .grid{grid-template-columns:420px minmax(0,1fr);grid-template-areas:"top terrain" "bottom terrain"}
-  .top{grid-area:top}.bottom{grid-area:bottom}.terrain{grid-area:terrain}
-}
-
-/* stat cards */
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.stat{padding:20px 22px 22px;display:flex;flex-direction:column;gap:18px;min-height:150px}
-.stat .lab{display:flex;align-items:center;gap:10px;font-size:15px;color:#c9c9cd}
-.dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none}
-.num{font-size:54px;line-height:1;font-weight:200;letter-spacing:-2px;margin-top:auto;white-space:nowrap}
-.num small{font-size:18px;letter-spacing:0;margin-left:5px;color:#9c9ca1;font-weight:300}
 
 /* search */
-.search{padding:22px}
-.search .lab{font-size:15px;color:#c9c9cd}
-form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
-.bar input{flex:1;min-width:0;height:56px;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.14);border-radius:0;outline:none;color:#fff;font-size:26px;font-weight:300;letter-spacing:-.5px;-webkit-appearance:none}
-.bar input::placeholder{color:#8d8d92}
-.bar input:focus{border-bottom-color:#ff8a3d}
-.bar button{flex:none;width:56px;height:56px;border-radius:50%;border:0;background:#f2f2f3;color:#111;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.hint{margin-top:14px;font-size:13px;line-height:1.45}
+form.bar{display:flex;align-items:center;gap:10px;min-height:60px;padding:0 8px 0 20px;border-radius:30px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18)}
+form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 1px rgba(var(--accent-rgb),.8),0 0 22px rgba(var(--accent-rgb),.55)}
+.bar input{flex:1;min-width:0;height:56px;background:transparent;border:0;outline:none;color:#fff;font-size:18px;-webkit-appearance:none}
+.bar input::placeholder{color:rgba(255,255,255,.76)}
+.rbtn{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.rbtn:hover{background:rgba(255,255,255,.3)}
+.rbtn.go{background:#fff;color:#111}
+.hint{font-size:13px;margin:-2px 8px 0}
 
-/* day progress */
-.day{padding:22px}
-.day .row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.day .lab{font-size:15px;color:#c9c9cd}
-.pct{font-size:50px;line-height:1;font-weight:200;letter-spacing:-2px;margin-top:12px}
-.pct small{font-size:18px;color:#9c9ca1;letter-spacing:0;margin-left:3px;font-weight:300}
-.track{position:relative;height:6px;border-radius:3px;background:#2a2a2d;margin:26px 8px 12px}
-.fill{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#5a3a22,#ff8a3d)}
-.knob{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#f2f2f3;border:4px solid #ff8a3d}
-.ticks{display:flex;justify-content:space-between;font-size:12px;color:#8d8d92;margin:0 2px}
-
-/* terrain */
-.terrain{position:relative;min-height:420px;border-radius:32px;overflow:hidden;border:1px solid rgba(255,255,255,.07);background:#0a1114}
-.terrain svg.map{position:absolute;inset:0;width:100%;height:100%}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,10,11,.92) 0%,rgba(10,10,11,.55) 38%,rgba(10,10,11,0) 70%),linear-gradient(0deg,rgba(10,10,11,.7) 0%,rgba(10,10,11,0) 40%)}
-.title{position:absolute;left:28px;top:26px;right:20px}
-.title h1{margin:0;font-size:clamp(34px,5.2vw,58px);line-height:1.05;font-weight:200;font-style:italic;letter-spacing:-1.5px}
-.pill{display:inline-flex;align-items:center;gap:8px;margin-top:16px;min-height:44px;padding:0 18px;border-radius:999px;background:rgba(30,30,32,.7);border:1px solid rgba(255,255,255,.1);font-size:14px;color:#dcdce0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.pill i{width:8px;height:8px;border-radius:50%;background:#3ddc84}
-.float{position:absolute;left:20px;bottom:20px;width:min(360px,calc(100% - 40px));padding:18px;border-radius:26px;background:rgba(32,32,34,.58);border:1px solid rgba(255,255,255,.12);-webkit-backdrop-filter:blur(26px) saturate(140%);backdrop-filter:blur(26px) saturate(140%)}
-.float .row{display:flex;align-items:center;justify-content:space-between}
-.float h2{margin:0;font-size:14px;font-weight:500;color:#dcdce0}
-.ghost{min-height:44px;padding:0 10px;border:0;background:transparent;color:#a9a9ae;font-size:13px;cursor:pointer}
-.rec{display:flex;flex-direction:column}
-.rec button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 4px;border:0;border-top:1px solid rgba(255,255,255,.08);background:transparent;color:#f2f2f3;font-size:15px;text-align:left;cursor:pointer}
-.rec button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rec button:hover{color:#ff8a3d}
-.empty{font-size:14px;color:#a9a9ae;margin-top:4px}
-
-/* links */
-.links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.link{display:flex;flex-direction:column;justify-content:space-between;gap:26px;min-height:118px;padding:18px 20px;text-decoration:none;color:inherit}
-.link:hover{background:linear-gradient(160deg,#242426 0%,#19191a 62%)}
-.link .top2{display:flex;align-items:center;justify-content:space-between}
-.mk{width:38px;height:38px;border-radius:12px;background:#0d0d0e;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#dcdce0}
-.link .nm{font-size:17px;font-weight:300}
-@media (max-width:560px){.nav{gap:2px}.nav button{padding:0 13px;font-size:14px}.bar input{font-size:21px}.links{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:44px}}
-
-/* live map */
+/* map */
+.col>.mapcard{flex:1 1 auto}
+.mapcard{position:relative;min-height:380px;border-radius:30px;overflow:hidden;border:1px solid rgba(255,255,255,.16);background:#0a1114;isolation:isolate}
+.mapcard svg.map{position:absolute;inset:0;width:100%;height:100%}
 #map{position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none;background:#0a1114}
 .live #map{opacity:1;pointer-events:auto}
-.terrain .shade{z-index:2;pointer-events:none}
-.title,.float,.ctl{z-index:3}
-.locbtn{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0 0;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:#f2f2f3;color:#111;font-size:14px;font-weight:500;cursor:pointer}
-.locbtn[data-state=on]{background:rgba(30,30,32,.7);color:#dcdce0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.locbtn[data-state=err]{background:rgba(58,34,20,.85);color:#ffd2b0}
-.ctl{position:absolute;display:none;gap:8px;right:20px;bottom:46px}
+.shade{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(10,10,11,.85) 0%,rgba(10,10,11,.4) 40%,rgba(10,10,11,0) 70%),linear-gradient(0deg,rgba(10,10,11,.5) 0%,rgba(10,10,11,0) 35%)}
+.maptitle{position:absolute;left:24px;top:22px;right:20px;z-index:3}
+.maptitle h1{margin:0;font-size:clamp(28px,4.4vw,44px);line-height:1.08;font-weight:600;letter-spacing:-.5px}
+.chip{display:inline-flex;align-items:center;gap:8px;margin:14px 8px 0 0;min-height:44px;padding:0 18px;border-radius:999px;background:rgba(40,40,42,.6);border:1px solid rgba(255,255,255,.2);font-size:14px;color:#fff;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.locbtn{cursor:pointer;font-weight:500}
+.locbtn[data-state=idle]{background:#fff;color:#111;border-color:#fff}
+.locbtn[data-state=on]{border-color:rgba(var(--accent-rgb),.9);box-shadow:0 0 14px rgba(var(--accent-rgb),.55)}
+.locbtn[data-state=err]{background:rgba(110,50,20,.8);color:#ffe0c8}
+.ctl{position:absolute;display:none;gap:8px;right:18px;bottom:44px;z-index:3}
 .live .ctl{display:flex}
-.ctl button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(30,30,32,.7);color:#f2f2f3;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.ctl button:hover{background:rgba(60,60,64,.85)}
+.ctl button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(40,40,42,.62);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.ctl button:hover{background:rgba(80,80,84,.8)}
 .me{position:relative;width:22px;height:22px}
-.me i{position:absolute;inset:3px;border-radius:50%;background:#f2f2f3;border:4px solid #ff8a3d;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
-.me b{position:absolute;inset:0;border-radius:50%;background:rgba(255,138,61,.35);animation:pulse 2.2s ease-out infinite}
+.me i{position:absolute;inset:3px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 10px var(--accent),0 0 22px rgba(var(--accent-rgb),.8)}
+.me b{position:absolute;inset:0;border-radius:50%;background:rgba(var(--accent-rgb),.4);animation:pulse 2.2s ease-out infinite}
 @keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
-@media (prefers-reduced-motion:reduce){.me b{animation:none;opacity:.3}}
 .leaflet-container{font-family:inherit;background:#0a1114}
-.leaflet-control-attribution{background:rgba(10,10,11,.7)!important;color:#9c9ca1!important;font-size:11px}
-.leaflet-control-attribution{margin:0 20px 8px 0!important;border-radius:8px}
-.leaflet-control-attribution a{color:#c9c9cd!important}
-@media (max-width:560px){.ctl{flex-direction:column;right:14px;bottom:auto;top:50%;transform:translateY(-50%)}.float{bottom:34px}}
+.leaflet-control-attribution{background:rgba(10,10,11,.7)!important;color:#c9c9cd!important;font-size:11px;margin:0 18px 8px 0!important;border-radius:8px}
+.leaflet-control-attribution a{color:#fff!important}
+
+/* recent */
+.rec{display:flex;flex-direction:column;margin-top:6px}
+.rec button{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 4px;border:0;border-top:1px solid rgba(255,255,255,.12);background:transparent;color:#fff;font-size:16px;text-align:left;cursor:pointer}
+.rec button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec button:hover{color:#fff;text-shadow:0 0 12px rgba(var(--accent-rgb),.95)}
+.ghost{min-height:44px;padding:0 12px;border:0;background:transparent;color:rgba(255,255,255,.86);font-size:14px;cursor:pointer}
+.rowb{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.empty{font-size:15px;margin-top:8px}
+
+/* side cards */
+.big{font-size:56px;line-height:1;font-weight:300;letter-spacing:-2px;margin-top:14px;white-space:nowrap}
+.big small{font-size:20px;letter-spacing:0;margin-left:6px;color:rgba(255,255,255,.84);font-weight:400}
+.dateline{font-size:16px;margin-top:8px}
+.pct{font-size:40px;font-weight:300;letter-spacing:-1.5px;line-height:1}
+.pct small{font-size:16px;color:rgba(255,255,255,.84);letter-spacing:0;margin-left:3px}
+.track{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin:22px 8px 10px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--accent);box-shadow:0 0 10px rgba(var(--accent-rgb),.9),0 0 26px rgba(var(--accent-rgb),.6)}
+.knob2{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(var(--accent-rgb),.55),0 0 16px rgba(var(--accent-rgb),.95)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.8)}
+
+/* settings + glowing switches */
+.setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-top:1px solid rgba(255,255,255,.12)}
+.setting:first-of-type{border-top:0}
+.sname{font-size:16px;font-weight:500}
+.sdesc{font-size:13px;margin-top:2px;color:rgba(255,255,255,.8)}
+.switch{position:relative;flex:none;width:62px;height:38px;border-radius:19px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.18);cursor:pointer;padding:0;transition:background .25s,box-shadow .25s,border-color .25s}
+.switch .k{position:absolute;top:3px;left:3px;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .25s}
+.switch[aria-checked=true]{background:linear-gradient(180deg,rgba(var(--accent-rgb),1),rgba(var(--accent-rgb),.8));border-color:rgba(255,255,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 1px rgba(var(--accent-rgb),.6),0 0 16px rgba(var(--accent-rgb),.9),0 0 42px rgba(var(--accent-rgb),.6)}
+.switch[aria-checked=true] .k{transform:translateX(24px);box-shadow:0 0 12px rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.3)}
+.switch:focus-visible,.sw:focus-visible,.ico:focus-visible,.tabs button:focus-visible,.rbtn:focus-visible,.chip:focus-visible,.ghost:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.swatches{display:flex;gap:12px;margin-top:6px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.sw{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}
+.sw[aria-checked=true]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 18px var(--c),0 0 38px var(--c)}
+.sw-l{font-size:13px;margin-top:14px;color:rgba(255,255,255,.84)}
+
+@media (prefers-reduced-motion:reduce){.switch,.switch .k{transition:none}.me b{animation:none;opacity:.3}}
 [hidden]{display:none!important}
+@media (max-width:560px){.tabs{flex-wrap:nowrap;padding:6px;gap:0}.tabs button{padding:0 11px;font-size:13.5px}.rail{justify-content:flex-start}.rail .ico:first-child{margin-left:auto}.rail .ico:last-child{margin-right:auto}.big{font-size:48px}.mapcard{min-height:420px}.ctl{flex-direction:column;right:14px;bottom:auto;top:50%;transform:translateY(-50%)}.window{border-radius:36px;padding:10px}}
 </style>
 </head>
 <body>
-<main class="wrap">
+<div class="scene" aria-hidden="true"><i class="s-light"></i><i class="s-art"></i><i class="s-plant"></i><i class="s-sofa"></i><i class="s-chair"></i></div>
 
-  <header class="head">
-    <div class="mark-logo" aria-hidden="true">
-      <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#f2f2f3" stroke-width="2.4" stroke-linecap="round"><path d="M6 24L22 6M11 29L29 9M17 30L30 16M4 17L15 5"/></svg>
-    </div>
-    <nav class="nav" id="engines" aria-label="Search engine"></nav>
-  </header>
+<main class="shell">
+  <nav class="tabs glass" id="engines" aria-label="Search engine"></nav>
 
-  <div class="grid">
-    <div class="col top">
-      <div class="stats">
-        <div class="card stat">
-          <div class="lab"><span class="dot" style="background:#123222"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3ddc84" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Local time</div>
-          <div class="num" id="time"></div>
+  <div class="stage">
+    <aside class="rail glass" id="rail" aria-label="Quick links"></aside>
+
+    <section class="window glass">
+      <div class="wgrid">
+
+        <div class="col">
+          <form class="bar" id="bar" action="https://www.google.com/search" method="get" role="search">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input type="search" name="q" id="q" aria-label="Search the web or type an address" placeholder="Search or enter site" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+            <button class="rbtn go" type="submit" aria-label="Go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          </form>
+          <div class="hint dim">Type a web address to go straight there, or anything else to search with <span id="engineName">Google</span>.</div>
+
+          <section class="mapcard" id="mapcard" aria-label="Map and greeting">
+            <svg class="map" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <filter id="rock" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="5" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 .42  0 0 0 0 .44  0 0 0 0 .43  1.9 0 0 0 -.55"/></filter>
+                <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+                <clipPath id="land"><path d="M430 0 L800 0 L800 640 L560 640 C600 560 520 520 540 450 C560 380 470 340 500 270 C520 220 440 190 450 130 C456 80 420 40 430 0 Z"/></clipPath>
+              </defs>
+              <rect width="800" height="640" fill="#091219"/>
+              <path d="M200 160 C260 120 340 150 330 230 C320 300 220 320 190 260 C170 220 170 190 200 160 Z" fill="#0d2430" opacity=".8"/>
+              <g clip-path="url(#land)"><rect width="800" height="640" fill="#3a3d3c"/><rect width="800" height="640" filter="url(#rock)"/>
+                <g filter="url(#soft)" opacity=".85"><ellipse cx="660" cy="150" rx="150" ry="60" fill="#2b4a2d"/><ellipse cx="700" cy="430" rx="130" ry="110" fill="#365a33"/><ellipse cx="610" cy="560" rx="90" ry="50" fill="#4a5a2a"/></g>
+                <path d="M800 220 C740 200 700 250 720 300 C735 340 800 340 800 340 Z" fill="#14303d"/></g>
+              <g fill="none" stroke="#e9e9ea" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round"><path d="M455 40 C500 120 470 200 510 280 C540 340 520 400 560 470 C590 520 640 560 700 600"/><path d="M510 280 C580 270 640 300 700 270 C740 250 780 250 800 240"/><path d="M540 450 C610 430 680 440 740 400"/></g>
+              <path d="M600 40 C640 120 700 150 720 230 C735 290 700 340 730 420" fill="none" stroke="#c7a83a" stroke-width="2.2" opacity=".9"/>
+              <g fill="#161617" stroke="#fff" stroke-width="2"><circle cx="455" cy="40" r="9"/><circle cx="510" cy="280" r="9"/><circle cx="560" cy="470" r="9"/><circle cx="700" cy="600" r="9"/></g>
+              <circle cx="520" cy="336" r="44" fill="none" stroke="#fff" stroke-opacity=".5" stroke-dasharray="3 5"/><circle cx="520" cy="336" r="14" fill="#2a2a2d" stroke="#fff" stroke-opacity=".8" stroke-width="2"/>
+            </svg>
+            <div id="map" role="region" aria-label="Map of your location"></div>
+            <div class="shade"></div>
+            <div class="maptitle">
+              <h1 id="hello">Good day</h1>
+              <span class="chip"><span class="live-dot"></span><span id="pillText">Searching with Google</span></span><br>
+              <button class="chip locbtn" id="loc" type="button" data-state="idle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="locText">Show my location</span></button>
+            </div>
+            <div class="ctl" role="group" aria-label="Map controls">
+              <button type="button" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button type="button" id="rec" aria-label="Centre on my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+              <button type="button" id="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="rowb"><div class="lab">Recent searches</div><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
+            <div class="empty dim" id="empty">Your searches will show up here.</div>
+            <div class="rec" id="recent"></div>
+          </section>
         </div>
-        <div class="card stat">
-          <div class="lab"><span class="dot" style="background:#3a2214"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff8a3d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span id="weekday">Today</span></div>
-          <div class="num" id="day"></div>
+
+        <div class="col">
+          <section class="card">
+            <div class="lab"><span class="live-dot"></span>Local time</div>
+            <div class="big rnd" id="time"></div>
+            <div class="dateline dim" id="date"></div>
+          </section>
+
+          <section class="card" aria-label="Day progress">
+            <div class="rowb"><div class="lab">Day progress</div><div class="dim" style="font-size:13px" id="left"></div></div>
+            <div class="pct rnd" style="margin-top:14px"><span id="pct">0</span><small>%</small></div>
+            <div class="track" role="img" id="trackLabel" aria-label="Day progress"><div class="fill" id="fill"></div><div class="knob2" id="knob"></div></div>
+            <div class="ticks" aria-hidden="true"><span>12AM</span><span>6AM</span><span>12PM</span><span>6PM</span><span>12AM</span></div>
+          </section>
+
+          <section class="card" aria-label="Settings">
+            <div class="lab" style="margin-bottom:6px">Settings</div>
+            <div class="setting"><div><div class="sname" id="n1">Open in new tab</div><div class="sdesc">Results open beside this page</div></div>
+              <button class="switch" id="swNew" type="button" role="switch" aria-checked="false" aria-labelledby="n1"><span class="k"></span></button></div>
+            <div class="setting"><div><div class="sname" id="n2">Remember searches</div><div class="sdesc">Saved only in this browser</div></div>
+              <button class="switch" id="swRemember" type="button" role="switch" aria-checked="true" aria-labelledby="n2"><span class="k"></span></button></div>
+            <div class="setting"><div><div class="sname" id="n3">Find me automatically</div><div class="sdesc">Show the map on open</div></div>
+              <button class="switch" id="swAuto" type="button" role="switch" aria-checked="false" aria-labelledby="n3"><span class="k"></span></button></div>
+            <div class="sw-l" id="accLabel">Accent glow</div>
+            <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="accLabel"></div>
+          </section>
         </div>
-      </div>
 
-      <section class="card search">
-        <div class="lab">Search</div>
-        <form class="bar" id="bar" action="https://www.google.com/search" method="get" role="search">
-          <input type="search" name="q" id="q" aria-label="Search the web or type an address" placeholder="Search or enter site" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
-          <button type="submit" aria-label="Go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        </form>
-        <div class="hint sub">Type a web address to go straight there, or anything else to search with <span id="engineName">Google</span>.</div>
-      </section>
-    </div>
-
-    <section class="terrain" aria-label="Greeting and recent searches">
-      <svg class="map" viewBox="0 0 800 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <defs>
-          <filter id="rock" x="0" y="0" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.018 0.03" numOctaves="5" seed="11"/>
-            <feColorMatrix type="matrix" values="0 0 0 0 .42  0 0 0 0 .44  0 0 0 0 .43  1.9 0 0 0 -.55"/>
-          </filter>
-          <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
-          <clipPath id="land"><path d="M430 0 L800 0 L800 640 L560 640 C600 560 520 520 540 450 C560 380 470 340 500 270 C520 220 440 190 450 130 C456 80 420 40 430 0 Z"/></clipPath>
-        </defs>
-        <rect width="800" height="640" fill="#091219"/>
-        <path d="M200 160 C260 120 340 150 330 230 C320 300 220 320 190 260 C170 220 170 190 200 160 Z" fill="#0d2430" opacity=".8"/>
-        <g clip-path="url(#land)">
-          <rect width="800" height="640" fill="#3a3d3c"/>
-          <rect width="800" height="640" filter="url(#rock)"/>
-          <g filter="url(#soft)" opacity=".85">
-            <ellipse cx="660" cy="150" rx="150" ry="60" fill="#2b4a2d"/>
-            <ellipse cx="700" cy="430" rx="130" ry="110" fill="#365a33"/>
-            <ellipse cx="610" cy="560" rx="90" ry="50" fill="#4a5a2a"/>
-          </g>
-          <path d="M800 220 C740 200 700 250 720 300 C735 340 800 340 800 340 Z" fill="#14303d"/>
-        </g>
-        <g fill="none" stroke="#e9e9ea" stroke-width="1.6" stroke-dasharray="2 5" stroke-linecap="round">
-          <path d="M455 40 C500 120 470 200 510 280 C540 340 520 400 560 470 C590 520 640 560 700 600"/>
-          <path d="M510 280 C580 270 640 300 700 270 C740 250 780 250 800 240"/>
-          <path d="M540 450 C610 430 680 440 740 400"/>
-        </g>
-        <path d="M600 40 C640 120 700 150 720 230 C735 290 700 340 730 420" fill="none" stroke="#c7a83a" stroke-width="2.2" opacity=".9"/>
-        <g fill="#161617" stroke="#f2f2f3" stroke-width="2"><circle cx="455" cy="40" r="9"/><circle cx="510" cy="280" r="9"/><circle cx="560" cy="470" r="9"/><circle cx="700" cy="600" r="9"/></g>
-        <circle cx="520" cy="336" r="44" fill="none" stroke="#f2f2f3" stroke-opacity=".5" stroke-dasharray="3 5"/>
-        <circle cx="520" cy="336" r="14" fill="#2a2a2d" stroke="#f2f2f3" stroke-opacity=".8" stroke-width="2"/>
-        <circle cx="742" cy="236" r="9" fill="#3b82f6"/><circle cx="784" cy="300" r="8" fill="#ef6b8a"/><circle cx="716" cy="506" r="8" fill="#d8c43a"/>
-      </svg>
-      <div id="map" role="region" aria-label="Map of your location"></div>
-      <div class="shade"></div>
-
-      <div class="title">
-        <h1 id="hello">Good day</h1>
-        <div class="pill"><i></i><span id="pillText">Searching with Google</span></div><br>
-        <button class="locbtn" id="loc" type="button" data-state="idle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="locText">Show my location</span></button>
-      </div>
-
-      <div class="ctl" role="group" aria-label="Map controls">
-        <button type="button" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-        <button type="button" id="rec" aria-label="Centre on my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
-        <button type="button" id="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-      </div>
-
-      <div class="float">
-        <div class="row"><h2>Recent searches</h2><button class="ghost" id="clear" type="button" hidden>Clear</button></div>
-        <div class="empty" id="empty">Your searches will show up here.</div>
-        <div class="rec" id="recent"></div>
       </div>
     </section>
-
-    <div class="col bottom">
-      <section class="card day" aria-label="Day progress">
-        <div class="row"><div class="lab">Day progress</div><div class="sub" style="font-size:13px" id="left"></div></div>
-        <div class="pct"><span id="pct">0</span><small>%</small></div>
-        <div class="track" role="img" id="trackLabel" aria-label="Day progress"><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
-        <div class="ticks" aria-hidden="true"><span>12AM</span><span>6AM</span><span>12PM</span><span>6PM</span><span>12AM</span></div>
-      </section>
-    </div>
   </div>
-
-  <section class="links" id="tiles" aria-label="Quick links"></section>
 </main>
 
 <script src="vendor/leaflet.js"></script>
@@ -225,13 +230,24 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
     bing:   { name: 'Bing', action: 'https://www.bing.com/search' },
     brave:  { name: 'Brave', action: 'https://search.brave.com/search' }
   };
+  var P = {
+    play: '<rect x="3" y="6" width="18" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
+    pin: '<path d="M12 21s-6-5.2-6-10a6 6 0 1112 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/>',
+    folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+    code: '<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    book: '<path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3zM5 17a3 3 0 013-3h11"/>',
+    news: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4"/>'
+  };
   var LINKS = [
-    ['Yt', 'YouTube', 'https://www.youtube.com'], ['Gm', 'Gmail', 'https://mail.google.com'],
-    ['Mp', 'Maps', 'https://www.google.com/maps'], ['Dr', 'Drive', 'https://drive.google.com'],
-    ['Gh', 'GitHub', 'https://github.com'], ['Rd', 'Reddit', 'https://www.reddit.com'],
-    ['No', 'Notion', 'https://www.notion.so'], ['Nw', 'News', 'https://news.google.com']
+    ['play', 'YouTube', 'https://www.youtube.com'], ['mail', 'Gmail', 'https://mail.google.com'],
+    ['pin', 'Maps', 'https://www.google.com/maps'], ['folder', 'Drive', 'https://drive.google.com'],
+    ['code', 'GitHub', 'https://github.com'], ['chat', 'Reddit', 'https://www.reddit.com'],
+    ['book', 'Notion', 'https://www.notion.so'], ['news', 'News', 'https://news.google.com']
   ];
-  var ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9c9ca1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+  var ACCENTS = { violet: [139,108,255], green: [61,220,132], orange: [255,138,61], blue: [74,168,255], pink: [255,95,162] };
+  var ARROW = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
   var $ = function (id) { return document.getElementById(id); };
   function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -240,7 +256,42 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
   if (!ENGINES[engine]) engine = 'google';
   var recent = load('start-recent', []);
   if (!Array.isArray(recent)) recent = [];
+  var st = load('start-settings', {});
+  if (typeof st.newTab !== 'boolean') st.newTab = false;
+  if (typeof st.remember !== 'boolean') st.remember = true;
+  if (typeof st.auto !== 'boolean') st.auto = (load('start-loc', 0) === 1);
+  if (!ACCENTS[st.accent]) st.accent = 'violet';
 
+  /* accent + switches */
+  function applyAccent() {
+    var c = ACCENTS[st.accent].join(',');
+    document.documentElement.style.setProperty('--accent-rgb', c);
+    document.documentElement.style.setProperty('--accent', 'rgb(' + c + ')');
+  }
+  function renderSwitches() {
+    $('swNew').setAttribute('aria-checked', String(st.newTab));
+    $('swRemember').setAttribute('aria-checked', String(st.remember));
+    $('swAuto').setAttribute('aria-checked', String(st.auto));
+    var box = $('swatches'); box.textContent = '';
+    Object.keys(ACCENTS).forEach(function (id) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'sw'; b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', id + ' glow');
+      b.setAttribute('aria-checked', id === st.accent ? 'true' : 'false');
+      var c = 'rgb(' + ACCENTS[id].join(',') + ')';
+      b.style.background = c; b.style.setProperty('--c', c);
+      b.addEventListener('click', function () { st.accent = id; save('start-settings', st); applyAccent(); renderSwitches(); });
+      box.appendChild(b);
+    });
+  }
+  function flip(key, after) {
+    st[key] = !st[key]; save('start-settings', st); renderSwitches(); if (after) after();
+  }
+  $('swNew').addEventListener('click', function () { flip('newTab'); });
+  $('swRemember').addEventListener('click', function () { flip('remember', renderRecent); });
+  $('swAuto').addEventListener('click', function () { flip('auto', function () { if (st.auto) locate(); }); });
+
+  /* engines, rail */
   function renderEngines() {
     var box = $('engines'); box.textContent = '';
     Object.keys(ENGINES).forEach(function (id) {
@@ -254,27 +305,47 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
     $('engineName').textContent = ENGINES[engine].name;
     $('pillText').textContent = 'Searching with ' + ENGINES[engine].name;
   }
+  LINKS.forEach(function (l) {
+    var a = document.createElement('a'); a.className = 'ico'; a.href = l[2];
+    a.setAttribute('aria-label', l[1]); a.title = l[1];
+    a.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[l[0]] + '</svg>';
+    if (st.newTab) { a.target = '_blank'; a.rel = 'noopener'; }
+    $('rail').appendChild(a);
+  });
+  function syncRailTargets() {
+    Array.prototype.forEach.call($('rail').children, function (a) {
+      if (st.newTab) { a.target = '_blank'; a.rel = 'noopener'; } else { a.removeAttribute('target'); a.removeAttribute('rel'); }
+    });
+  }
 
+  /* search */
   function looksLikeUrl(t) {
     if (/\s/.test(t)) return false;
     if (/^https?:\/\/\S+$/i.test(t)) return true;
     return /^([a-z0-9-]+\.)+[a-z]{2,}(:\d+)?(\/\S*)?$/i.test(t);
   }
   function remember(t) {
+    if (!st.remember) return;
     recent = [t].concat(recent.filter(function (x) { return x !== t; })).slice(0, 5);
     save('start-recent', recent);
+  }
+  function open(url) {
+    if (st.newTab) {
+      var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+    } else { window.location.href = url; }
   }
   function go(raw) {
     var t = (raw || '').trim();
     if (!t) return;
-    if (looksLikeUrl(t)) { window.location.href = /^https?:\/\//i.test(t) ? t : 'https://' + t; return; }
-    remember(t);
-    window.location.href = ENGINES[engine].action + '?q=' + encodeURIComponent(t);
+    if (looksLikeUrl(t)) { open(/^https?:\/\//i.test(t) ? t : 'https://' + t); return; }
+    remember(t); renderRecent();
+    open(ENGINES[engine].action + '?q=' + encodeURIComponent(t));
   }
-
   function renderRecent() {
     var box = $('recent'); box.textContent = '';
-    recent.forEach(function (t) {
+    var list = st.remember ? recent : [];
+    list.forEach(function (t) {
       var b = document.createElement('button');
       b.type = 'button';
       var s = document.createElement('span'); s.textContent = t;
@@ -282,59 +353,45 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
       b.addEventListener('click', function () { go(t); });
       box.appendChild(b);
     });
-    $('empty').hidden = recent.length > 0;
+    $('empty').textContent = st.remember ? 'Your searches will show up here.' : 'Remembering searches is turned off.';
+    $('empty').hidden = list.length > 0;
     $('clear').hidden = recent.length === 0;
   }
   $('bar').addEventListener('submit', function (e) { e.preventDefault(); go($('q').value); });
   $('clear').addEventListener('click', function () { recent = []; save('start-recent', recent); renderRecent(); });
+  $('swNew').addEventListener('click', syncRailTargets);
 
-  var tiles = $('tiles');
-  LINKS.forEach(function (l) {
-    var a = document.createElement('a'); a.className = 'card link'; a.href = l[2];
-    a.innerHTML = '<div class="top2"><div class="mk"></div>' + ARROW + '</div><div class="nm"></div>';
-    a.querySelector('.mk').textContent = l[0];
-    a.querySelector('.nm').textContent = l[1];
-    tiles.appendChild(a);
-  });
-
+  /* clock + day */
   function tick() {
     var d = new Date(), h = d.getHours();
     $('hello').textContent = h < 5 ? 'Still up?' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    var t = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(/\s?(AM|PM)$/i, '');
-    var ap = (d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).match(/(AM|PM)$/i) || [''])[0];
-    $('time').innerHTML = ''; $('time').appendChild(document.createTextNode(t));
-    if (ap) { var s = document.createElement('small'); s.textContent = ap; $('time').appendChild(s); }
-    $('weekday').textContent = d.toLocaleDateString([], { weekday: 'long' });
-    $('day').innerHTML = ''; $('day').appendChild(document.createTextNode(String(d.getDate())));
-    var m = document.createElement('small'); m.textContent = d.toLocaleDateString([], { month: 'short' }); $('day').appendChild(m);
+    var full = d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    var ap = (full.match(/(AM|PM)$/i) || [''])[0];
+    $('time').textContent = full.replace(/\s?(AM|PM)$/i, '');
+    if (ap) { var sm = document.createElement('small'); sm.textContent = ap; $('time').appendChild(sm); }
+    $('date').textContent = d.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     var mins = h * 60 + d.getMinutes(), p = mins / 1440 * 100, left = 1440 - mins;
     $('pct').textContent = p.toFixed(1);
     $('fill').style.width = p + '%'; $('knob').style.left = p + '%';
     $('left').textContent = Math.floor(left / 60) + 'h ' + (left % 60) + 'm left';
     $('trackLabel').setAttribute('aria-label', 'Day progress ' + p.toFixed(1) + ' percent');
   }
-  tick(); setInterval(tick, 15000);
-  renderEngines(); renderRecent();
 
-  /* ---- live map ---- */
+  /* live map */
   var map = null, meMarker = null, meCircle = null, here = null;
-  function setLoc(state, text) {
-    $('loc').setAttribute('data-state', state);
-    $('locText').textContent = text;
-  }
+  function setLoc(state, text) { $('loc').setAttribute('data-state', state); $('locText').textContent = text; }
   function showPosition(pos) {
     var c = pos.coords, ll = [c.latitude, c.longitude];
     here = ll;
-    document.querySelector('.terrain').classList.add('live');
+    $('mapcard').classList.add('live');
     if (!map) {
-      map = L.map('map', { zoomControl: false, attributionControl: true, dragging: !L.Browser.mobile, tap: false, scrollWheelZoom: false })
-        .setView(ll, 15);
+      map = L.map('map', { zoomControl: false, attributionControl: true, dragging: !L.Browser.mobile, tap: false, scrollWheelZoom: false }).setView(ll, 15);
       map.attributionControl.setPrefix(false);
       L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
         subdomains: 'abcd', maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
       }).addTo(map);
-      meCircle = L.circle(ll, { radius: c.accuracy || 50, color: '#ff8a3d', weight: 1, fillColor: '#ff8a3d', fillOpacity: .08 }).addTo(map);
+      meCircle = L.circle(ll, { radius: c.accuracy || 50, color: '#8b6cff', weight: 1, fillColor: '#8b6cff', fillOpacity: .1 }).addTo(map);
       meMarker = L.marker(ll, { keyboard: false, interactive: false,
         icon: L.divIcon({ className: '', html: '<div class="me"><b></b><i></i></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
     } else {
@@ -344,13 +401,11 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
     setTimeout(function () { map.invalidateSize(); }, 50);
     var acc = c.accuracy ? Math.round(c.accuracy) : null;
     setLoc('on', acc ? 'Your location \u00b7 \u00b1' + (acc >= 1000 ? (acc / 1000).toFixed(1) + ' km' : acc + ' m') : 'Your location');
-    save('start-loc', 1);
   }
   function locate() {
     if (!navigator.geolocation) { setLoc('err', 'Location not supported'); return; }
     setLoc('on', 'Locating\u2026');
     navigator.geolocation.getCurrentPosition(showPosition, function (err) {
-      save('start-loc', 0);
       setLoc('err', err && err.code === 1 ? 'Location blocked \u2014 tap to retry' : 'Couldn\u2019t find you \u2014 tap to retry');
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
   }
@@ -358,7 +413,10 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
   $('rec').addEventListener('click', function () { if (map && here) map.setView(here, 16); locate(); });
   $('zin').addEventListener('click', function () { if (map) map.zoomIn(); });
   $('zout').addEventListener('click', function () { if (map) map.zoomOut(); });
-  if (load('start-loc', 0) === 1) locate();
+
+  applyAccent(); renderSwitches(); renderEngines(); renderRecent(); syncRailTargets();
+  tick(); setInterval(tick, 15000);
+  if (st.auto) locate();
 })();
 </script>
 </body>
