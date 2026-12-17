@@ -19,16 +19,17 @@ button,input{font-family:inherit}
 
 /* full-bleed aerial photo */
 .aerial-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#17261b}
-.mosaic{position:absolute;left:50%;top:50%;width:1536px;height:1024px;display:grid;grid-template-columns:repeat(6,256px);transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.8) saturate(1.08) contrast(1.05)}
-.mosaic img{display:block;width:256px;height:256px}
-.mosaic svg{position:absolute;left:0;top:0;width:1536px;height:1024px;overflow:visible}
+.mosaic{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.95) saturate(1.1) contrast(1.05)}
+.mosaic img{display:block;width:1672px;height:941px}
+.mosaic svg{position:absolute;left:0;top:0;width:1672px;height:941px;overflow:visible}
 .live .aerial-wrap{display:none}
 #map{position:fixed;inset:0;z-index:0;opacity:0;pointer-events:none;background:#0d1a12}
 .live #map{opacity:1;pointer-events:auto}
 .vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(6,12,8,.82) 0%,rgba(6,12,8,.35) 30%,rgba(6,12,8,0) 48%,rgba(6,12,8,0) 56%,rgba(6,12,8,.4) 74%,rgba(6,12,8,.85) 100%),linear-gradient(0deg,rgba(6,12,8,.7) 0%,rgba(6,12,8,0) 28%)}
 .hlpulse{transform-box:fill-box;transform-origin:center;animation:hp 2.6s ease-out infinite}
 @keyframes hp{0%{transform:scale(.7);opacity:.9}100%{transform:scale(2.4);opacity:0}}
-.aattr{position:fixed;left:8px;right:8px;bottom:max(5px,env(safe-area-inset-bottom));z-index:6;font-size:10.5px;text-align:center;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+.aattr{position:fixed;left:8px;right:8px;bottom:max(5px,env(safe-area-inset-bottom));z-index:6;font-size:10.5px;text-align:center;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;display:none}
+.live .aattr{display:block}
 
 /* ui layer */
 .ui{position:relative;z-index:2;pointer-events:none;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 20px 190px;display:flex;flex-direction:column;gap:18px}
@@ -176,14 +177,15 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 
 <div class="aerial-wrap" aria-hidden="true">
   <div class="mosaic" id="aerial">
-    <svg viewBox="0 0 1536 1024">
+    <img src="bg-field.jpg" alt="" width="1672" height="941" decoding="async" fetchpriority="high">
+    <svg viewBox="0 0 1672 941">
       <defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <filter id="halo" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="14"/></filter></defs>
-      <polygon points="800,430 912,432 912,548 798,548" style="fill:rgba(var(--accent-rgb),.12);stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
-      <circle cx="856" cy="490" r="34" style="fill:var(--accent)" filter="url(#halo)" opacity=".55"/>
-      <circle class="hlpulse" cx="856" cy="490" r="22" fill="none" style="stroke:var(--accent)" stroke-width="2.5"/>
-      <circle cx="856" cy="490" r="22" fill="rgba(20,26,22,.55)" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
-      <circle cx="856" cy="490" r="9" fill="#fff" style="stroke:var(--accent)" stroke-width="4"/>
+      <polygon points="705,430 880,383 1010,470 855,545" style="fill:rgba(var(--accent-rgb),.12);stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+      <circle cx="865" cy="462" r="34" style="fill:var(--accent)" filter="url(#halo)" opacity=".55"/>
+      <circle class="hlpulse" cx="865" cy="462" r="22" fill="none" style="stroke:var(--accent)" stroke-width="2.5"/>
+      <circle cx="865" cy="462" r="22" fill="rgba(20,26,22,.55)" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <circle cx="865" cy="462" r="9" fill="#fff" style="stroke:var(--accent)" stroke-width="4"/>
     </svg>
   </div>
 </div>
@@ -348,14 +350,7 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 
   /* ---- aerial photo, scaled to cover the screen ---- */
   (function () {
-    var box = $('aerial'), Z = 14, X0 = 2638, Y0 = 6249, svg = box.querySelector('svg');
-    for (var y = 0; y < 4; y++) for (var x = 0; x < 6; x++) {
-      var im = new Image(); im.alt = ''; im.decoding = 'async'; im.referrerPolicy = 'no-referrer';
-      im.onerror = function () { this.style.visibility = 'hidden'; };
-      im.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + Z + '/' + (Y0 + y) + '/' + (X0 + x);
-      box.insertBefore(im, svg);
-    }
-    function fit() { document.documentElement.style.setProperty('--s', Math.max(window.innerWidth / 1536, window.innerHeight / 1024).toFixed(4)); }
+    function fit() { document.documentElement.style.setProperty('--s', Math.max(window.innerWidth / 1672, window.innerHeight / 941).toFixed(4)); }
     fit(); window.addEventListener('resize', fit);
   })();
 
