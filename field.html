@@ -31,6 +31,36 @@ button,input{font-family:inherit}
 .aattr{position:fixed;left:8px;right:8px;bottom:max(5px,env(safe-area-inset-bottom));z-index:6;font-size:10.5px;text-align:center;color:rgba(255,255,255,.85);text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none;display:none}
 .live .aattr{display:block}
 
+
+/* motion */
+.drift{position:absolute;inset:0;transform-origin:50% 50%;animation:drift 42s ease-in-out infinite alternate;will-change:transform}
+@keyframes drift{0%{transform:scale(1.06) translate(0,0)}100%{transform:scale(1.13) translate(-1.6%,-1.1%)}}
+.mosaic{translate:0 calc(var(--py,0) * 1px)}
+.mist{position:absolute;left:-30%;width:160%;height:46%;pointer-events:none;opacity:.5;filter:blur(18px);mix-blend-mode:screen}
+.mist.m1{top:8%;background:radial-gradient(ellipse 22% 38% at 20% 50%,rgba(255,255,255,.34),transparent 70%),radial-gradient(ellipse 18% 30% at 62% 40%,rgba(255,255,255,.26),transparent 70%);animation:mist 70s linear infinite}
+.mist.m2{top:52%;opacity:.38;background:radial-gradient(ellipse 20% 34% at 35% 50%,rgba(255,255,255,.3),transparent 70%),radial-gradient(ellipse 24% 30% at 80% 60%,rgba(255,255,255,.24),transparent 70%);animation:mist 95s linear infinite reverse}
+@keyframes mist{0%{transform:translateX(-12%)}100%{transform:translateX(12%)}}
+#motes{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.live #motes{display:none}
+.march{stroke-dasharray:70 520;animation:march 5s linear infinite;opacity:.9}
+@keyframes march{to{stroke-dashoffset:-590}}
+.panel{position:relative;overflow:hidden}
+.panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.1) 50%,transparent 58%);background-size:260% 100%;background-position:130% 0;animation:sheen 11s ease-in-out infinite}
+@keyframes sheen{0%,55%{background-position:130% 0}100%{background-position:-30% 0}}
+.col:nth-child(3) .panel::after{animation-delay:3s}
+@keyframes rise{from{opacity:0;translate:0 26px;scale:.97}to{opacity:1;translate:0 0;scale:1}}
+.panel,.nav,.brand,.tools,.dock,.link,.cats{animation:rise .8s cubic-bezier(.2,.9,.25,1.08) both}
+.brand{animation-delay:.05s}.nav{animation-delay:.12s}.tools{animation-delay:.2s}
+.col .panel:nth-child(1){animation-delay:.25s}.col .panel:nth-child(2){animation-delay:.38s}.col .panel:nth-child(3){animation-delay:.5s}.col .panel:nth-child(4){animation-delay:.62s}
+.dock{animation-delay:.55s}
+.link:nth-child(1){animation-delay:.45s}.link:nth-child(2){animation-delay:.5s}.link:nth-child(3){animation-delay:.55s}.link:nth-child(4){animation-delay:.6s}.link:nth-child(5){animation-delay:.65s}.link:nth-child(6){animation-delay:.7s}.link:nth-child(7){animation-delay:.75s}.link:nth-child(8){animation-delay:.8s}
+.go,.switch,.link,.rbtn,.nav button,.cats button{transition:transform .2s cubic-bezier(.3,1.5,.5,1),background .25s,box-shadow .25s,border-color .25s}
+.go:active,.rbtn:active,.link:active{transform:scale(.92)}
+.link:hover .ic{box-shadow:0 0 16px rgba(var(--accent-rgb),.55)}
+.pill-live i{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.tag.red i{animation:blink 1.6s ease-in-out infinite}
+
 /* ui layer */
 .ui{position:relative;z-index:2;pointer-events:none;min-height:100vh;padding:max(18px,env(safe-area-inset-top)) 20px 190px;display:flex;flex-direction:column;gap:18px}
 .ui>*,.ui .cols>*{pointer-events:auto}
@@ -198,26 +228,29 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   .go{display:none}
   .setting{border-top-color:rgba(255,255,255,.16)}
 }
-@media (prefers-reduced-motion:reduce){.hlpulse,.me b{animation:none;opacity:.4}.switch,.switch .k,.panel{transition:none}}
+@media (prefers-reduced-motion:reduce){.drift,.mist,.march,.panel::after,.panel,.nav,.brand,.tools,.dock,.link,.cats,.tag.red i{animation:none!important}#motes{display:none}.hlpulse,.me b{animation:none;opacity:.4}.switch,.switch .k,.panel{transition:none}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 
 <div class="aerial-wrap" aria-hidden="true">
-  <div class="mosaic" id="aerial">
+  <div class="mosaic" id="aerial"><div class="drift">
     <img src="bg-field.jpg" alt="" width="1672" height="941" decoding="async" fetchpriority="high">
     <svg viewBox="0 0 1672 941">
       <defs><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <filter id="halo" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="14"/></filter></defs>
       <polygon points="705,430 880,383 1010,470 855,545" style="fill:rgba(var(--accent-rgb),.12);stroke:var(--accent)" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+      <polygon class="march" points="705,430 880,383 1010,470 855,545" fill="none" style="stroke:#fff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/>
       <circle cx="865" cy="462" r="34" style="fill:var(--accent)" filter="url(#halo)" opacity=".55"/>
       <circle class="hlpulse" cx="865" cy="462" r="22" fill="none" style="stroke:var(--accent)" stroke-width="2.5"/>
       <circle cx="865" cy="462" r="22" fill="rgba(20,26,22,.55)" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
       <circle cx="865" cy="462" r="9" fill="#fff" style="stroke:var(--accent)" stroke-width="4"/>
     </svg>
-  </div>
+  </div></div>
+  <div class="mist m1"></div><div class="mist m2"></div>
 </div>
+<canvas id="motes" aria-hidden="true"></canvas>
 <div id="map" role="region" aria-label="Satellite map of your location"></div>
 <div class="vig"></div>
 
@@ -381,6 +414,39 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
   (function () {
     function fit() { document.documentElement.style.setProperty('--s', Math.max(window.innerWidth / 1672, window.innerHeight / 941).toFixed(4)); }
     fit(); window.addEventListener('resize', fit);
+  })();
+
+
+  /* ---- floating light motes + scroll parallax ---- */
+  (function () {
+    var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var cv = $('motes'); if (!cv || rm) return;
+    var cx = cv.getContext('2d'), W, H, D, P = [], run = true, N = window.innerWidth < 700 ? 22 : 38;
+    function size() { D = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * D; cv.height = H * D; }
+    size(); window.addEventListener('resize', size);
+    for (var i = 0; i < N; i++) P.push({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.2, v: .008 + Math.random() * .02, p: Math.random() * 6.28, a: .25 + Math.random() * .5 });
+    var last = 0;
+    function frame(t) {
+      if (!run) return;
+      var dt = Math.min((t - last) / 1000 || 0, .05); last = t;
+      cx.setTransform(D, 0, 0, D, 0, 0); cx.clearRect(0, 0, W, H);
+      var rgb = getComputedStyle(document.documentElement).getPropertyValue('--accent-rgb') || '190,242,60';
+      for (var i = 0; i < P.length; i++) {
+        var q = P[i]; q.y -= q.v * dt; q.p += dt * .8; if (q.y < -.05) { q.y = 1.05; q.x = Math.random(); }
+        var x = (q.x + Math.sin(q.p) * .015) * W, y = q.y * H, al = q.a * (.6 + .4 * Math.sin(q.p * 1.7));
+        var g = cx.createRadialGradient(x, y, 0, x, y, q.r * 5);
+        g.addColorStop(0, 'rgba(' + rgb + ',' + al + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+        cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, q.r * 5, 0, 6.283); cx.fill();
+      }
+      requestAnimationFrame(frame);
+    }
+    document.addEventListener('visibilitychange', function () { run = !document.hidden; if (run) { last = performance.now(); requestAnimationFrame(frame); } });
+    requestAnimationFrame(frame);
+    var tick = false;
+    window.addEventListener('scroll', function () {
+      if (tick) return; tick = true;
+      requestAnimationFrame(function () { tick = false; document.documentElement.style.setProperty('--py', Math.max(-22, -window.scrollY * .06).toFixed(1)); });
+    }, { passive: true });
   })();
 
   /* ---- accent, switches, appearance sheet ---- */
