@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Start">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
@@ -88,6 +89,29 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
 .mk{width:38px;height:38px;border-radius:12px;background:#0d0d0e;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:#dcdce0}
 .link .nm{font-size:17px;font-weight:300}
 @media (max-width:560px){.nav{gap:2px}.nav button{padding:0 13px;font-size:14px}.bar input{font-size:21px}.links{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:44px}}
+
+/* live map */
+#map{position:absolute;inset:0;z-index:1;opacity:0;pointer-events:none;background:#0a1114}
+.live #map{opacity:1;pointer-events:auto}
+.terrain .shade{z-index:2;pointer-events:none}
+.title,.float,.ctl{z-index:3}
+.locbtn{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0 0;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:#f2f2f3;color:#111;font-size:14px;font-weight:500;cursor:pointer}
+.locbtn[data-state=on]{background:rgba(30,30,32,.7);color:#dcdce0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.locbtn[data-state=err]{background:rgba(58,34,20,.85);color:#ffd2b0}
+.ctl{position:absolute;display:none;gap:8px;right:20px;bottom:46px}
+.live .ctl{display:flex}
+.ctl button{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(30,30,32,.7);color:#f2f2f3;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ctl button:hover{background:rgba(60,60,64,.85)}
+.me{position:relative;width:22px;height:22px}
+.me i{position:absolute;inset:3px;border-radius:50%;background:#f2f2f3;border:4px solid #ff8a3d;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+.me b{position:absolute;inset:0;border-radius:50%;background:rgba(255,138,61,.35);animation:pulse 2.2s ease-out infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.me b{animation:none;opacity:.3}}
+.leaflet-container{font-family:inherit;background:#0a1114}
+.leaflet-control-attribution{background:rgba(10,10,11,.7)!important;color:#9c9ca1!important;font-size:11px}
+.leaflet-control-attribution{margin:0 20px 8px 0!important;border-radius:8px}
+.leaflet-control-attribution a{color:#c9c9cd!important}
+@media (max-width:560px){.ctl{flex-direction:column;right:14px;bottom:auto;top:50%;transform:translateY(-50%)}.float{bottom:34px}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -157,11 +181,19 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
         <circle cx="520" cy="336" r="14" fill="#2a2a2d" stroke="#f2f2f3" stroke-opacity=".8" stroke-width="2"/>
         <circle cx="742" cy="236" r="9" fill="#3b82f6"/><circle cx="784" cy="300" r="8" fill="#ef6b8a"/><circle cx="716" cy="506" r="8" fill="#d8c43a"/>
       </svg>
+      <div id="map" role="region" aria-label="Map of your location"></div>
       <div class="shade"></div>
 
       <div class="title">
         <h1 id="hello">Good day</h1>
-        <div class="pill"><i></i><span id="pillText">Searching with Google</span></div>
+        <div class="pill"><i></i><span id="pillText">Searching with Google</span></div><br>
+        <button class="locbtn" id="loc" type="button" data-state="idle"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><span id="locText">Show my location</span></button>
+      </div>
+
+      <div class="ctl" role="group" aria-label="Map controls">
+        <button type="button" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" id="rec" aria-label="Centre on my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+        <button type="button" id="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       </div>
 
       <div class="float">
@@ -184,6 +216,7 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
   <section class="links" id="tiles" aria-label="Quick links"></section>
 </main>
 
+<script src="vendor/leaflet.js"></script>
 <script>
 (function () {
   var ENGINES = {
@@ -282,6 +315,50 @@ form.bar{display:flex;align-items:center;gap:12px;margin-top:14px}
   }
   tick(); setInterval(tick, 15000);
   renderEngines(); renderRecent();
+
+  /* ---- live map ---- */
+  var map = null, meMarker = null, meCircle = null, here = null;
+  function setLoc(state, text) {
+    $('loc').setAttribute('data-state', state);
+    $('locText').textContent = text;
+  }
+  function showPosition(pos) {
+    var c = pos.coords, ll = [c.latitude, c.longitude];
+    here = ll;
+    document.querySelector('.terrain').classList.add('live');
+    if (!map) {
+      map = L.map('map', { zoomControl: false, attributionControl: true, dragging: !L.Browser.mobile, tap: false, scrollWheelZoom: false })
+        .setView(ll, 15);
+      map.attributionControl.setPrefix(false);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd', maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      }).addTo(map);
+      meCircle = L.circle(ll, { radius: c.accuracy || 50, color: '#ff8a3d', weight: 1, fillColor: '#ff8a3d', fillOpacity: .08 }).addTo(map);
+      meMarker = L.marker(ll, { keyboard: false, interactive: false,
+        icon: L.divIcon({ className: '', html: '<div class="me"><b></b><i></i></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(map);
+    } else {
+      meMarker.setLatLng(ll); meCircle.setLatLng(ll).setRadius(c.accuracy || 50);
+      map.setView(ll, Math.max(map.getZoom(), 15));
+    }
+    setTimeout(function () { map.invalidateSize(); }, 50);
+    var acc = c.accuracy ? Math.round(c.accuracy) : null;
+    setLoc('on', acc ? 'Your location \u00b7 \u00b1' + (acc >= 1000 ? (acc / 1000).toFixed(1) + ' km' : acc + ' m') : 'Your location');
+    save('start-loc', 1);
+  }
+  function locate() {
+    if (!navigator.geolocation) { setLoc('err', 'Location not supported'); return; }
+    setLoc('on', 'Locating\u2026');
+    navigator.geolocation.getCurrentPosition(showPosition, function (err) {
+      save('start-loc', 0);
+      setLoc('err', err && err.code === 1 ? 'Location blocked \u2014 tap to retry' : 'Couldn\u2019t find you \u2014 tap to retry');
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 });
+  }
+  $('loc').addEventListener('click', locate);
+  $('rec').addEventListener('click', function () { if (map && here) map.setView(here, 16); locate(); });
+  $('zin').addEventListener('click', function () { if (map) map.zoomIn(); });
+  $('zout').addEventListener('click', function () { if (map) map.zoomOut(); });
+  if (load('start-loc', 0) === 1) locate();
 })();
 </script>
 </body>
