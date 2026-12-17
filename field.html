@@ -18,7 +18,7 @@ button,input{font-family:inherit}
 .dim{color:rgba(255,255,255,.78)}
 
 /* full-bleed aerial photo */
-.aerial-wrap{position:fixed;inset:0;z-index:0;overflow:hidden;background:#17261b}
+.aerial-wrap{position:fixed;left:0;right:0;top:0;height:100lvh;min-height:100%;z-index:0;overflow:hidden;background:#17261b}
 .mosaic{position:absolute;left:50%;top:50%;width:1672px;height:941px;transform:translate(-50%,-50%) scale(var(--s));transform-origin:center;filter:brightness(.95) saturate(1.1) contrast(1.05)}
 .mosaic img{display:block;width:1672px;height:941px}
 .mosaic svg{position:absolute;left:0;top:0;width:1672px;height:941px;overflow:visible}
@@ -35,13 +35,16 @@ button,input{font-family:inherit}
 /* motion */
 .drift{position:absolute;inset:0;transform-origin:50% 50%;animation:drift 42s ease-in-out infinite alternate;will-change:transform}
 @keyframes drift{0%{transform:scale(1.06) translate(0,0)}100%{transform:scale(1.13) translate(-1.6%,-1.1%)}}
-.mosaic{translate:0 calc(var(--py,0) * 1px)}
-.blurimg{position:absolute;left:0;top:0;opacity:var(--bo,0);will-change:opacity}
+.blurimg{position:absolute;left:0;top:0;opacity:var(--bo,0);transition:opacity .35s ease-out;will-change:opacity}
+@supports (animation-timeline:scroll()){
+  .blurimg{opacity:0;transition:none;animation:bo linear both;animation-timeline:scroll(root block);animation-range:0 55vh}
+  @keyframes bo{to{opacity:1}}
+}
 .mist{position:absolute;left:-30%;width:160%;height:46%;pointer-events:none;opacity:.5}
 .mist.m1{top:8%;background:radial-gradient(ellipse 22% 38% at 20% 50%,rgba(255,255,255,.34),transparent 70%),radial-gradient(ellipse 18% 30% at 62% 40%,rgba(255,255,255,.26),transparent 70%);animation:mist 70s linear infinite}
 .mist.m2{top:52%;opacity:.38;background:radial-gradient(ellipse 20% 34% at 35% 50%,rgba(255,255,255,.3),transparent 70%),radial-gradient(ellipse 24% 30% at 80% 60%,rgba(255,255,255,.24),transparent 70%);animation:mist 95s linear infinite reverse}
 @keyframes mist{0%{transform:translateX(-12%)}100%{transform:translateX(12%)}}
-#motes{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+#motes{position:fixed;left:0;top:0;width:100%;height:100lvh;z-index:1;pointer-events:none}
 .live #motes{display:none}
 .march{stroke-dasharray:70 520;animation:march 5s linear infinite;opacity:.9}
 @keyframes march{to{stroke-dashoffset:-590}}
@@ -415,7 +418,13 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
 
   /* ---- aerial photo, scaled to cover the screen ---- */
   (function () {
-    function fit() { document.documentElement.style.setProperty('--s', Math.max(window.innerWidth / 1672, window.innerHeight / 941).toFixed(4)); }
+    var w0 = 0;
+    function fit(e) {
+      if (e && window.innerWidth === w0) return; /* toolbar show/hide changes only the height: don't rescale */
+      w0 = window.innerWidth;
+      var h = window.innerWidth < 1000 ? Math.max(window.innerHeight, Math.min(screen.height || 0, window.innerHeight + 160)) : window.innerHeight;
+      document.documentElement.style.setProperty('--s', Math.max(window.innerWidth / 1672, h / 941).toFixed(4));
+    }
     fit(); window.addEventListener('resize', fit);
   })();
 
@@ -425,8 +434,8 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var cv = $('motes'); if (!cv || rm) return;
     var cx = cv.getContext('2d'), W, H, D, P = [], run = true, N = window.innerWidth < 700 ? 14 : 34;
-    function size() { D = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; cv.width = W * D; cv.height = H * D; }
-    size(); window.addEventListener('resize', size);
+    function size() { D = Math.min(window.devicePixelRatio || 1, 2); W = cw = window.innerWidth; H = Math.max(window.innerHeight, screen.height && window.innerWidth < 1000 ? Math.min(screen.height, window.innerHeight + 160) : 0); cv.width = W * D; cv.height = H * D; }
+    var cw = 0; size(); window.addEventListener('resize', function () { if (window.innerWidth !== cw) size(); });
     for (var i = 0; i < N; i++) P.push({ x: Math.random(), y: Math.random(), r: .8 + Math.random() * 2.2, v: .008 + Math.random() * .02, p: Math.random() * 6.28, a: .25 + Math.random() * .5 });
     var spr = document.createElement('canvas'); spr.width = spr.height = 32;
     function mkSprite() {
@@ -457,7 +466,6 @@ form.bar:focus-within{border-color:rgba(var(--accent-rgb),.95);box-shadow:0 0 0 
     var root = document.documentElement, tick = false;
     function upd() {
       tick = false; var y = window.scrollY || 0;
-      root.style.setProperty('--py', Math.max(-22, -y * .06).toFixed(1));
       root.style.setProperty('--bo', Math.min(y / (window.innerHeight * .5), 1).toFixed(3));
     }
     window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
