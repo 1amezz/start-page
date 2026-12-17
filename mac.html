@@ -203,9 +203,21 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 .dragbar{display:none}
 .native .dragbar{display:block;position:fixed;left:0;right:0;top:0;height:86px;z-index:15;-webkit-app-region:drag}
 .native .toolbar,.native .hint{-webkit-app-region:no-drag}
-.native .colm,.native .bigcard,.native .card{-webkit-backdrop-filter:none;backdrop-filter:none}
-.native .colm{background:rgba(0,0,0,.22)}
-.native .card,.native .bigcard{background:rgba(255,255,255,.08)}
+
+/* ---- widgets look: no window, each card floats on its own ---- */
+.win{grid-template-columns:minmax(0,1fr)!important}
+.win:not(.is-settings){background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0}
+.rail,.head{display:none!important}
+.cols{padding:0 0 24px;gap:18px}
+.colm,.bigcard{background:rgba(34,38,36,.55);border:1px solid rgba(255,255,255,.14);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 20px 50px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(30px) saturate(150%);backdrop-filter:blur(30px) saturate(150%)}
+.colm{padding:18px;width:240px}
+.heat{grid-template-rows:repeat(7,12px);grid-auto-columns:12px;gap:3px}
+.cell{width:12px;height:12px;border-radius:3px}
+.stats{gap:18px}
+.colm[aria-label="Today"],.colm#colAct{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
+.colm[aria-label="Today"] .ch,.colm#colAct .ch{display:none}
+.bigcard{padding:20px;margin-bottom:18px}
+.card{background:rgba(255,255,255,.07)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .nosel .tabsel{display:none}
 </style>
@@ -359,7 +371,7 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
   var isNative = /Electron\//.test(navigator.userAgent); if (isNative) document.body.classList.add('native');
   var isApp = isNative || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]app=1\b/.test(location.search);
   function effFill() { return typeof st.fill === 'boolean' ? st.fill : isApp; }
-  function effWall() { return typeof st.wall === 'boolean' ? st.wall : !effFill(); }
+  function effWall() { return typeof st.wall === 'boolean' ? st.wall : false; }
   function applyLook() { document.body.classList.toggle('fill', effFill()); document.body.classList.toggle('nowall', !effWall()); }
   applyLook();
 
@@ -587,7 +599,7 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 
   /* ---------- init ---------- */
   $('bar').action = ENGINES[engine].action;
-  renderKinds(); renderFavs(); renderRecent(); renderHeat(); tick(); setInterval(tick, 30000); applyActivity(); setView(st.view);
+  renderKinds(); renderFavs(); renderRecent(); renderHeat(); tick(); setInterval(tick, 30000); applyActivity(); setView('board');
 })();
 </script>
 </body>
