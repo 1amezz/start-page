@@ -1,6 +1,6 @@
 const { app, BrowserWindow, Menu, shell, nativeTheme } = require('electron');
 
-nativeTheme.themeSource = 'dark'; // dark frosted glass, so the white text always reads
+nativeTheme.themeSource = 'dark';
 
 const HOME = 'https://1amezz.github.io/start-page/mac.html';
 const ORIGIN = new URL(HOME).origin;
@@ -12,16 +12,14 @@ function offlinePage() {
 
 function createWindow() {
   const win = new BrowserWindow({
-    width: 1240,
-    height: 800,
-    minWidth: 900,
-    minHeight: 600,
-    titleBarStyle: 'hidden',           // no title bar; the traffic lights float over the page
-    trafficLightPosition: { x: 18, y: 20 },
-    vibrancy: 'hud',                   // real frosted glass: blurs whatever is behind the window
-    visualEffectState: 'active',
+    width: 1120,
+    height: 760,
+    minWidth: 800,
+    minHeight: 560,
+    frame: false,                      // no title bar and no red/yellow/green buttons
+    transparent: true,                 // no window background: only the widgets are drawn
+    hasShadow: false,
     backgroundColor: '#00000000',
-    hasShadow: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
   });
 

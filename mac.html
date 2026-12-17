@@ -199,10 +199,12 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 /* native Mac app (Electron): frosted window, no wallpaper, draggable top strip */
 .native,.native.fill,.native.nowall{background:transparent!important}
 .native .wall{display:none}
-.native::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:rgba(14,18,15,.4)}
 .dragbar{display:none}
 .native .dragbar{display:block;position:fixed;left:0;right:0;top:0;height:86px;z-index:15;-webkit-app-region:drag}
 .native .toolbar,.native .hint{-webkit-app-region:no-drag}
+.native .cols,.native .stage{-webkit-app-region:drag}
+.native .colm,.native .bigcard,.native .tabsel,.native .ask,.native .win.is-settings{-webkit-app-region:no-drag}
+.native .colm,.native .bigcard{background:rgba(26,30,28,.78)}
 
 /* ---- widgets look: no window, each card floats on its own ---- */
 .win{grid-template-columns:minmax(0,1fr)!important}

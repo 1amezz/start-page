@@ -1,8 +1,8 @@
 # Start for Mac
 
-A small Mac app that opens the Start page (`mac.html`) in a frameless, frosted-glass window.
-There is no title bar. The traffic-light buttons float over the page, and the strip above
-the toolbar drags the window. The glass is macOS's own blur, so it shows your desktop behind it.
+A small Mac app that shows the Start page (`mac.html`) as floating widgets on your desktop.
+The window is fully transparent: no title bar, no red/yellow/green buttons, no background.
+Drag it by any empty space between the widgets. Quit with Cmd+Q, close with Cmd+W, or use the Start menu.
 
 Links and searches open in your default browser. The app is just the start page.
 
@@ -29,3 +29,6 @@ You only rebuild if `mac-app/` itself changes.
 ## Window menu
 
 Window → Keep on Top floats it above other windows.
+
+Because there is no frame, the transparent area of the window still catches clicks, so size the
+window to fit your widgets (drag its edges from the very edge, or use Window → Zoom).
