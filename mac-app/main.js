@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, nativeTheme, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, nativeTheme, ipcMain, screen } = require('electron');
 const path = require('path');
 
 nativeTheme.themeSource = 'dark';
@@ -26,6 +26,18 @@ function createWindow() {
 
   // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
   win.setIgnoreMouseEvents(true, { forward: true });
+  // While Start sits in the background the page gets no mouse-move events, so check the cursor from here.
+  let busy = false;
+  const poll = setInterval(() => {
+    if (win.isDestroyed()) return clearInterval(poll);
+    if (busy || win.isFocused() || !win.isVisible()) return;
+    const p = screen.getCursorScreenPoint(), b = win.getContentBounds();
+    if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) return;
+    busy = true;
+    win.webContents.executeJavaScript('window.__hit?window.__hit(' + (p.x - b.x) + ',' + (p.y - b.y) + '):false')
+      .then(hit => { if (!win.isDestroyed()) win.setIgnoreMouseEvents(!hit, { forward: true }); })
+      .catch(() => {}).finally(() => { busy = false; });
+  }, 60);
   // Always load the latest page, never a cached copy.
   win.webContents.session.clearCache().finally(() => win.loadURL(HOME));
 

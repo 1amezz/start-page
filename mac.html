@@ -415,6 +415,7 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
   if (isNative && window.startNative) {
     var ignoring = null, dr = null, moved = false, rs = null;
     var HIT = '.toolbar,.minbtn,.win,.tabsel,.bigcard,.ask,.dragbar,.rgrip,.xclose,dialog,.toast,.win.is-settings,#colRecent,.colm[aria-label="Favorites"],.hint,.fdlg,#fdlg';
+    window.__hit = function (x, y) { var el = document.elementFromPoint(x, y); return !!(el && el.closest(HIT)); };
     function setIgnore(v) { if (v !== ignoring) { ignoring = v; window.startNative.setIgnore(v); } }
     document.addEventListener('mousemove', function (e) { if (dr || rs) return; setIgnore(!(e.target && e.target.closest && e.target.closest(HIT))); }, true);
     document.addEventListener('mouseleave', function () { setIgnore(true); });
