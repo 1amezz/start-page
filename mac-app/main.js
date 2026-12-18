@@ -66,7 +66,11 @@ function createWindow() {
     wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav);
     wc.on('page-title-updated', (e, t) => { tab.title = t || 'New Tab'; push(); if (tab.pinned) savePins(); });
     wc.on('focus', () => { app.focus({ steal: true }); win.moveTop(); });
-    wc.on('dom-ready', () => { if (/(^|\.)youtube\.com$/.test(new URL(wc.getURL()).hostname)) wc.insertCSS(ytCss()).catch(() => {}); });
+    wc.on('dom-ready', () => {
+      const yt = /(^|\.)youtube\.com$/.test(new URL(wc.getURL()).hostname);
+      v.setBackgroundColor(yt ? '#00000000' : '#ffffff');     // YouTube is see-through; other sites keep a normal page
+      if (yt) wc.insertCSS(ytCss()).catch(() => {});
+    });
     return v;
   };
   const dropView = t => { if (t.view) { win.contentView.removeChildView(t.view); t.view.webContents.close(); t.view = null; } };

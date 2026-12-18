@@ -12,9 +12,10 @@
   --yt-spec-touch-response: rgba(255,255,255,.12) !important;
   --yt-spec-static-overlay-background-heavy: rgba(0,0,0,.55) !important;
 }
-html {
-  background: #0a0d0c url("__BG__") center / cover fixed no-repeat !important;
+html, body {
+  background: transparent !important;   /* the page is see-through: your own wallpaper shows behind it */
 }
+ytd-rich-item-renderer #content, ytd-video-renderer { text-shadow: 0 1px 6px rgba(0,0,0,.45); }
 ytd-app, #content, ytd-page-manager, ytd-browse, ytd-search, ytd-watch-flexy, ytd-two-column-browse-results-renderer,
 ytd-rich-grid-renderer, #header, #primary, #secondary, ytd-feed-filter-chip-bar-renderer, #chips-wrapper,
 ytd-masthead #background, #frosted-glass, ytd-searchbox, tp-yt-app-drawer #contentContainer {
