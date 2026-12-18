@@ -7,7 +7,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "pack": "electron-packager . Start --overwrite --icon=icon.icns --out=dist"
+    "pack": "electron-packager . Start --overwrite --icon=icon --out=dist"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
