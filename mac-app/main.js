@@ -49,6 +49,16 @@ ipcMain.on('start-ignore', (e, v) => {
   if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!v, { forward: true });
 });
 
+const dragStart = new WeakMap();
+ipcMain.on('start-drag-begin', e => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w) dragStart.set(w, w.getPosition());
+});
+ipcMain.on('start-drag-move', (e, dx, dy) => {
+  const w = BrowserWindow.fromWebContents(e.sender), p = w && dragStart.get(w);
+  if (w && p && !w.isDestroyed()) w.setPosition(Math.round(p[0] + dx), Math.round(p[1] + dy));
+});
+
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' },

@@ -203,7 +203,7 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 .native .dragbar{display:block;position:fixed;left:50%;top:6px;width:96px;height:10px;margin-left:-48px;border-radius:6px;background:rgba(255,255,255,.22);z-index:25;-webkit-app-region:drag}
 .native .dragbar:hover{background:rgba(255,255,255,.4)}
 .native .toolbar{-webkit-app-region:drag}
-.native .toolbar button,.native .toolbar input,.native .toolbar form,.native .toolbar a,.native .hint,.native .colm,.native .bigcard,.native .tabsel,.native .ask,.native .win.is-settings{-webkit-app-region:no-drag}
+.native .toolbar button,.native .toolbar a,.native .hint,.native .colm,.native .bigcard,.native .tabsel,.native .ask,.native .win.is-settings{-webkit-app-region:no-drag}
 .native .bigcard .g,.native .colm .ch{-webkit-app-region:drag}
 .native .colm,.native .bigcard{background:rgba(26,30,28,.78)}
 .native.fill .win:not(.is-settings){right:16px;bottom:16px;background:rgba(58,62,62,.5)!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:34px;-webkit-backdrop-filter:blur(40px) saturate(150%)!important;backdrop-filter:blur(40px) saturate(150%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 24px 60px rgba(0,0,0,.35)!important}
@@ -405,12 +405,25 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
   var isApp = isNative || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]app=1\b/.test(location.search);
   // Native app: the window is transparent, so let clicks pass through empty areas to apps behind it.
   if (isNative && window.startNative) {
-    var ignoring = null;
+    var ignoring = null, dr = null, moved = false;
     var HIT = '.toolbar,.win,.tabsel,.bigcard,.ask,.dragbar,dialog,.toast,.win.is-settings,#colRecent,.colm[aria-label="Favorites"],.hint,.fdlg,#fdlg';
     function setIgnore(v) { if (v !== ignoring) { ignoring = v; window.startNative.setIgnore(v); } }
-    document.addEventListener('mousemove', function (e) { setIgnore(!(e.target && e.target.closest && e.target.closest(HIT))); }, true);
+    document.addEventListener('mousemove', function (e) { if (dr) return; setIgnore(!(e.target && e.target.closest && e.target.closest(HIT))); }, true);
     document.addEventListener('mouseleave', function () { setIgnore(true); });
     setIgnore(true);
+    // drag the window by the toolbar, search bar included: a click still focuses, a drag moves
+    document.querySelector('.toolbar').addEventListener('mousedown', function (e) {
+      if (e.button !== 0 || e.target.closest('button,a')) return;
+      dr = { x: e.screenX, y: e.screenY }; moved = false; window.startNative.dragBegin();
+    });
+    document.addEventListener('mousemove', function (e) {
+      if (!dr) return;
+      var dx = e.screenX - dr.x, dy = e.screenY - dr.y;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      if (!moved) { moved = true; document.body.style.userSelect = 'none'; var a = document.activeElement; if (a && a.blur) a.blur(); }
+      window.startNative.dragMove(dx, dy);
+    }, true);
+    document.addEventListener('mouseup', function () { dr = null; moved = false; document.body.style.userSelect = ''; });
   }
   // extra widgets: calendar, focus timer, note, battery
   (function () {

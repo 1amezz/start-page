@@ -1,2 +1,2 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('startNative', { setIgnore: v => ipcRenderer.send('start-ignore', !!v) });
+contextBridge.exposeInMainWorld('startNative', { setIgnore: v => ipcRenderer.send('start-ignore', !!v), dragBegin: () => ipcRenderer.send('start-drag-begin'), dragMove: (dx, dy) => ipcRenderer.send('start-drag-move', dx, dy) });
