@@ -26,7 +26,8 @@ function createWindow() {
 
   // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
   win.setIgnoreMouseEvents(true, { forward: true });
-  win.loadURL(HOME);
+  // Always load the latest page, never a cached copy.
+  win.webContents.session.clearCache().finally(() => win.loadURL(HOME));
 
   // Start is a launcher: anything outside the page opens in your default browser.
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
@@ -52,7 +53,7 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' },
     { role: 'editMenu' },
-    { label: 'View', submenu: [{ role: 'reload' }, { role: 'togglefullscreen' }] },
+    { label: 'View', submenu: [{ role: 'forceReload' }, { role: 'togglefullscreen' }] },
     { label: 'Window', submenu: [
       { role: 'minimize' }, { role: 'zoom' }, { role: 'close' }, { type: 'separator' },
       { label: 'Keep on Top', type: 'checkbox', click: (item, w) => w && w.setAlwaysOnTop(item.checked) }
