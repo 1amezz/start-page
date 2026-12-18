@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, shell, nativeTheme, ipcMain, screen, WebContentsView } = require('electron');
 const path = require('path');
+const fs = require('fs');
 
 nativeTheme.themeSource = 'dark';
 
@@ -27,25 +28,33 @@ function createWindow() {
   });
 
   // Tabs: each tab is the home page (no view) or a site in its own view below the toolbar.
-  const tabs = [{ view: null, title: 'New Tab', url: '' }];
-  let cur = 0;
+  const pinFile = path.join(app.getPath('userData'), 'pinned.json');
+  let saved = [];
+  try { saved = JSON.parse(fs.readFileSync(pinFile, 'utf8')); } catch (e) {}
+  const tabs = saved.filter(x => x && typeof x.url === 'string' && /^https?:/.test(x.url)).map(x => ({ view: null, title: String(x.title || x.url), url: x.url, pinned: true }));
+  tabs.push({ view: null, title: 'New Tab', url: '' });
+  let cur = tabs.length - 1;
+  const savePins = () => { try { fs.writeFileSync(pinFile, JSON.stringify(tabs.filter(t => t.pinned && t.url).map(t => ({ url: t.url, title: t.title })))); } catch (e) {} };
   const cur$ = () => tabs[cur];
   const stripOn = () => tabs.length > 1;
   const viewRect = () => { const [w, h] = win.getContentSize(); const y = 88 + (stripOn() ? 38 : 0); return { x: 78, y, width: Math.max(120, w - 78 - 10), height: Math.max(120, h - y - 36) }; };
   const tell = js => { if (!win.isDestroyed()) win.webContents.executeJavaScript(js).catch(() => {}); };
-  const syncUrl = () => tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(cur$().url || '') + ')');
-  const push = () => tell('window.__tabs&&window.__tabs(' + JSON.stringify({ tabs: tabs.map(t => ({ t: t.title, v: !!t.view })), cur }) + ')');
+  const syncUrl = () => tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(cur$().now || cur$().url || '') + ')');
+  const push = () => tell('window.__tabs&&window.__tabs(' + JSON.stringify({ tabs: tabs.map(t => ({ t: t.title, v: !!t.view, p: !!t.pinned, h: (t.url ? new URL(t.url).hostname.replace(/^www\./, '') : (t.title || '?')).charAt(0).toUpperCase() })), cur }) + ')');
   const layoutView = () => { const t = cur$(); if (t && t.view && !win.isDestroyed()) t.view.setBounds(viewRect()); };
-  const show = () => { tabs.forEach((t, i) => { if (t.view) t.view.setVisible(i === cur); }); layoutView(); push(); };
+  const show = () => {
+    const c = cur$();
+    if (c && c.pinned && !c.view && c.url) { c.view = makeView(c); c.view.webContents.loadURL(c.url); }
+    tabs.forEach((t, i) => { if (t.view) t.view.setVisible(i === cur); }); layoutView(); push(); };
   const makeView = tab => {
     const v = new WebContentsView({ webPreferences: { contextIsolation: true, sandbox: true } });
     if (v.setBorderRadius) v.setBorderRadius(26);
     win.contentView.addChildView(v);
     const wc = v.webContents;
     wc.setWindowOpenHandler(({ url }) => { newTab(url); return { action: 'deny' }; });
-    const nav = (e, u) => { tab.url = u; if (cur$() === tab) syncUrl(); };
+    const nav = (e, u) => { tab.now = u; if (!tab.pinned) { tab.url = u; } if (cur$() === tab) syncUrl(); };
     wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav);
-    wc.on('page-title-updated', (e, t) => { tab.title = t || 'New Tab'; push(); });
+    wc.on('page-title-updated', (e, t) => { tab.title = t || 'New Tab'; push(); if (tab.pinned) savePins(); });
     wc.on('focus', () => { app.focus({ steal: true }); win.moveTop(); });
     return v;
   };
@@ -53,7 +62,7 @@ function createWindow() {
   function openInView(url) {
     const t = cur$();
     if (!t.view) t.view = makeView(t);
-    t.url = url; t.title = url.replace(/^https?:\/\//, '').split('/')[0];
+    t.url = url; t.now = url; t.title = url.replace(/^https?:\/\//, '').split('/')[0];
     show(); syncUrl();
     t.view.webContents.loadURL(url);
   }
@@ -63,14 +72,29 @@ function createWindow() {
   }
   function closeTab(i) {
     if (i < 0 || i >= tabs.length) return;
-    dropView(tabs[i]); tabs.splice(i, 1);
+    dropView(tabs[i]); tabs.splice(i, 1); savePins();
     if (!tabs.length) tabs.push({ view: null, title: 'New Tab', url: '' });
     if (i < cur) cur--; else if (cur >= tabs.length) cur = tabs.length - 1;
     show(); syncUrl();
   }
-  function goHome() { const t = cur$(); dropView(t); t.title = 'New Tab'; t.url = ''; show(); syncUrl(); }
+  function goHome() {
+    const t = cur$();
+    if (t.pinned) { if (t.view) { t.now = t.url; t.view.webContents.loadURL(t.url); } return; }   // a pinned tab's home is its own page
+    dropView(t); t.title = 'New Tab'; t.url = ''; t.now = ''; show(); syncUrl();
+  }
+  function togglePin(i) {
+    const t = tabs[i]; if (!t || (!t.pinned && !t.url)) return;
+    const was = tabs[cur];
+    t.pinned = !t.pinned;
+    tabs.splice(i, 1);
+    const n = tabs.filter(x => x.pinned).length;
+    tabs.splice(t.pinned ? n : n, 0, t);
+    cur = tabs.indexOf(was);
+    savePins(); show();
+  }
   api.newTab = () => { newTab(); tell("var q=document.getElementById('q');q&&q.focus()"); };
   api.closeTab = () => closeTab(cur);
+  api.togglePin = () => togglePin(cur);
   api.focusSearch = () => tell("var q=document.getElementById('q');q&&(q.focus(),q.select())");
   win.on('resize', layoutView);
   win.webContents.on('did-finish-load', push);
@@ -82,6 +106,13 @@ function createWindow() {
     else if (ch === 'start-tab-new') api.newTab();
     else if (ch === 'start-tab-select') { if (arg >= 0 && arg < tabs.length) { cur = arg; show(); syncUrl(); } }
     else if (ch === 'start-tab-close') closeTab(arg);
+    else if (ch === 'start-tab-menu') {
+      const x = tabs[arg]; if (!x) return;
+      Menu.buildFromTemplate([
+        { label: x.pinned ? 'Unpin Tab' : 'Pin Tab', enabled: x.pinned || !!x.url, click: () => togglePin(arg) },
+        { label: 'Close Tab', click: () => closeTab(arg) }
+      ]).popup({ window: win });
+    }
   });
 
   // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
@@ -159,6 +190,7 @@ app.whenReady().then(() => {
       { role: 'minimize' }, { role: 'zoom' }, { type: 'separator' },
       { label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: () => api.newTab && api.newTab() },
       { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: () => api.closeTab && api.closeTab() },
+      { label: 'Pin / Unpin Tab', accelerator: 'CmdOrCtrl+Shift+P', click: () => api.togglePin && api.togglePin() },
       { label: 'Focus Search', accelerator: 'CmdOrCtrl+L', click: () => api.focusSearch && api.focusSearch() },
       { type: 'separator' },
       { label: 'Keep on Top', type: 'checkbox', click: (item, w) => w && w.setAlwaysOnTop(item.checked) }
