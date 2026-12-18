@@ -11,6 +11,8 @@ function offlinePage() {
   return 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
 }
 
+const api = {};
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1120,
@@ -24,36 +26,62 @@ function createWindow() {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, acceptFirstMouse: true, preload: path.join(__dirname, 'preload.js') }
   });
 
-  // Sites and search results open inside Start, in a page area below the toolbar.
-  let view = null;
-  const viewRect = () => { const [w, h] = win.getContentSize(); return { x: 78, y: 88, width: Math.max(120, w - 78 - 10), height: Math.max(120, h - 88 - 36) }; };
-  const layoutView = () => { if (view && !win.isDestroyed()) view.setBounds(viewRect()); };
+  // Tabs: each tab is the home page (no view) or a site in its own view below the toolbar.
+  const tabs = [{ view: null, title: 'New Tab', url: '' }];
+  let cur = 0;
+  const cur$ = () => tabs[cur];
+  const stripOn = () => tabs.length > 1;
+  const viewRect = () => { const [w, h] = win.getContentSize(); const y = 88 + (stripOn() ? 38 : 0); return { x: 78, y, width: Math.max(120, w - 78 - 10), height: Math.max(120, h - y - 36) }; };
   const tell = js => { if (!win.isDestroyed()) win.webContents.executeJavaScript(js).catch(() => {}); };
-  const closeView = () => {
-    if (!view) return;
-    win.contentView.removeChildView(view); view.webContents.close(); view = null;
-    tell('window.__viewClosed&&window.__viewClosed()');
+  const syncUrl = () => tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(cur$().url || '') + ')');
+  const push = () => tell('window.__tabs&&window.__tabs(' + JSON.stringify({ tabs: tabs.map(t => ({ t: t.title, v: !!t.view })), cur }) + ')');
+  const layoutView = () => { const t = cur$(); if (t && t.view && !win.isDestroyed()) t.view.setBounds(viewRect()); };
+  const show = () => { tabs.forEach((t, i) => { if (t.view) t.view.setVisible(i === cur); }); layoutView(); push(); };
+  const makeView = tab => {
+    const v = new WebContentsView({ webPreferences: { contextIsolation: true, sandbox: true } });
+    if (v.setBorderRadius) v.setBorderRadius(26);
+    win.contentView.addChildView(v);
+    const wc = v.webContents;
+    wc.setWindowOpenHandler(({ url }) => { newTab(url); return { action: 'deny' }; });
+    const nav = (e, u) => { tab.url = u; if (cur$() === tab) syncUrl(); };
+    wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav);
+    wc.on('page-title-updated', (e, t) => { tab.title = t || 'New Tab'; push(); });
+    wc.on('focus', () => { app.focus({ steal: true }); win.moveTop(); });
+    return v;
   };
-  const openInView = url => {
-    if (!view) {
-      view = new WebContentsView({ webPreferences: { contextIsolation: true, sandbox: true } });
-      if (view.setBorderRadius) view.setBorderRadius(26);
-      win.contentView.addChildView(view);
-      const wc = view.webContents;
-      wc.setWindowOpenHandler(({ url }) => { wc.loadURL(url); return { action: 'deny' }; });
-      const sync = (e, u) => tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(u) + ')');
-      wc.on('did-navigate', sync); wc.on('did-navigate-in-page', sync);
-      wc.on('focus', () => { app.focus({ steal: true }); win.moveTop(); });
-    }
-    layoutView();
-    view.webContents.loadURL(url);
-    tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(url) + ')');
-  };
+  const dropView = t => { if (t.view) { win.contentView.removeChildView(t.view); t.view.webContents.close(); t.view = null; } };
+  function openInView(url) {
+    const t = cur$();
+    if (!t.view) t.view = makeView(t);
+    t.url = url; t.title = url.replace(/^https?:\/\//, '').split('/')[0];
+    show(); syncUrl();
+    t.view.webContents.loadURL(url);
+  }
+  function newTab(url) {
+    tabs.push({ view: null, title: 'New Tab', url: '' }); cur = tabs.length - 1;
+    if (url) openInView(url); else { show(); syncUrl(); }
+  }
+  function closeTab(i) {
+    if (i < 0 || i >= tabs.length) return;
+    dropView(tabs[i]); tabs.splice(i, 1);
+    if (!tabs.length) tabs.push({ view: null, title: 'New Tab', url: '' });
+    if (i < cur) cur--; else if (cur >= tabs.length) cur = tabs.length - 1;
+    show(); syncUrl();
+  }
+  function goHome() { const t = cur$(); dropView(t); t.title = 'New Tab'; t.url = ''; show(); syncUrl(); }
+  api.newTab = () => { newTab(); tell("var q=document.getElementById('q');q&&q.focus()"); };
+  api.closeTab = () => closeTab(cur);
+  api.focusSearch = () => tell("var q=document.getElementById('q');q&&(q.focus(),q.select())");
   win.on('resize', layoutView);
-  win.webContents.on('ipc-message', (e, ch) => {
-    if (ch === 'start-back') { if (view && view.webContents.navigationHistory.canGoBack()) view.webContents.navigationHistory.goBack(); else closeView(); }
-    else if (ch === 'start-forward') { if (view && view.webContents.navigationHistory.canGoForward()) view.webContents.navigationHistory.goForward(); }
-    else if (ch === 'start-home') closeView();
+  win.webContents.on('did-finish-load', push);
+  win.webContents.on('ipc-message', (e, ch, arg) => {
+    const t = cur$(), nh = t.view && t.view.webContents.navigationHistory;
+    if (ch === 'start-back') { if (nh && nh.canGoBack()) nh.goBack(); else goHome(); }
+    else if (ch === 'start-forward') { if (nh && nh.canGoForward()) nh.goForward(); }
+    else if (ch === 'start-home') goHome();
+    else if (ch === 'start-tab-new') api.newTab();
+    else if (ch === 'start-tab-select') { if (arg >= 0 && arg < tabs.length) { cur = arg; show(); syncUrl(); } }
+    else if (ch === 'start-tab-close') closeTab(arg);
   });
 
   // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
@@ -65,7 +93,7 @@ function createWindow() {
     if (busy || !win.isVisible()) return;
     const p = screen.getCursorScreenPoint(), b = win.getContentBounds();
     if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) return;
-    if (view) { const r = viewRect(), x = p.x - b.x, y = p.y - b.y; if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) { win.setIgnoreMouseEvents(false); return; } }
+    if (cur$().view) { const r = viewRect(), x = p.x - b.x, y = p.y - b.y; if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) { win.setIgnoreMouseEvents(false); return; } }
     busy = true;
     win.webContents.executeJavaScript('window.__hit?window.__hit(' + (p.x - b.x) + ',' + (p.y - b.y) + '):false')
       .then(hit => { if (!win.isDestroyed()) win.setIgnoreMouseEvents(!hit, { forward: true }); })
@@ -128,7 +156,11 @@ app.whenReady().then(() => {
     { role: 'editMenu' },
     { label: 'View', submenu: [{ role: 'forceReload' }, { role: 'togglefullscreen' }] },
     { label: 'Window', submenu: [
-      { role: 'minimize' }, { role: 'zoom' }, { role: 'close' }, { type: 'separator' },
+      { role: 'minimize' }, { role: 'zoom' }, { type: 'separator' },
+      { label: 'New Tab', accelerator: 'CmdOrCtrl+T', click: () => api.newTab && api.newTab() },
+      { label: 'Close Tab', accelerator: 'CmdOrCtrl+W', click: () => api.closeTab && api.closeTab() },
+      { label: 'Focus Search', accelerator: 'CmdOrCtrl+L', click: () => api.focusSearch && api.focusSearch() },
+      { type: 'separator' },
       { label: 'Keep on Top', type: 'checkbox', click: (item, w) => w && w.setAlwaysOnTop(item.checked) }
     ] }
   ]));
