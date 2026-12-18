@@ -5,11 +5,11 @@ const path = require('path');
 app.dock && app.dock.hide();
 
 app.whenReady().then(() => {
-  const size = 110;
+  const size = 116;
   const { workArea } = screen.getPrimaryDisplay();
   const win = new BrowserWindow({
     width: size, height: size,
-    x: workArea.x + workArea.width - size - 18, y: workArea.y + 10,
+    x: workArea.x + workArea.width - size + 4, y: workArea.y - 8,
     frame: false, transparent: true, hasShadow: false, resizable: false, focusable: false,
     skipTaskbar: true, backgroundColor: '#00000000',
     webPreferences: { sandbox: true, contextIsolation: true }
