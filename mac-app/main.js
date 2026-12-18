@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, shell, nativeTheme } = require('electron');
+const { app, BrowserWindow, Menu, shell, nativeTheme, ipcMain } = require('electron');
+const path = require('path');
 
 nativeTheme.themeSource = 'dark';
 
@@ -20,9 +21,11 @@ function createWindow() {
     transparent: true,                 // no window background: only the widgets are drawn
     hasShadow: false,
     backgroundColor: '#00000000',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
   });
 
+  // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
+  win.setIgnoreMouseEvents(true, { forward: true });
   win.loadURL(HOME);
 
   // Start is a launcher: anything outside the page opens in your default browser.
@@ -34,10 +37,16 @@ function createWindow() {
   // No internet: show a note and retry.
   win.webContents.on('did-fail-load', (e, code, desc, url, isMainFrame) => {
     if (!isMainFrame || code === -3) return;
+    win.setIgnoreMouseEvents(false);
     win.loadURL(offlinePage());
     setTimeout(() => { if (!win.isDestroyed()) win.loadURL(HOME); }, 5000);
   });
 }
+
+ipcMain.on('start-ignore', (e, v) => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!v, { forward: true });
+});
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
