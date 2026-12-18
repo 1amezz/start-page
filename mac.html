@@ -260,6 +260,7 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 .tabstrip .tab button{border:0;background:transparent;color:inherit;width:18px;height:18px;border-radius:50%;padding:0;font-size:14px;line-height:1;cursor:pointer;opacity:.7}
 .tabstrip .tab button:hover{background:rgba(255,255,255,.2);opacity:1}
 .native.hastabs.fill .stage{margin-top:126px;height:calc(100vh - 126px)}
+.native.inview .win{visibility:hidden;pointer-events:none}
 </style>
 </head>
 <body>
@@ -525,6 +526,7 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
     window.__setUrl = function (u) { $('q').value = u; };
     window.__tabs = function (d) {
       var s = $('tabstrip'); s.innerHTML = ''; document.body.classList.toggle('hastabs', d.tabs.length > 1);
+      document.body.classList.toggle('inview', !!(d.tabs[d.cur] && d.tabs[d.cur].v));
       d.tabs.forEach(function (t, i) {
         var el = document.createElement('div'); el.className = 'tab' + (i === d.cur ? ' on' : ''); el.setAttribute('role', 'tab');
         var sp = document.createElement('span'); sp.textContent = t.p ? t.h : (t.t || 'New Tab'); el.appendChild(sp);
