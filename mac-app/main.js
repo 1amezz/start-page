@@ -13,6 +13,16 @@ function offlinePage() {
 }
 
 const api = {};
+let ytCssCache = null;
+function ytCss() {
+  if (!ytCssCache) {
+    try {
+      const bg = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'yt-bg.jpg')).toString('base64');
+      ytCssCache = fs.readFileSync(path.join(__dirname, 'youtube.css'), 'utf8').split('__BG__').join(bg);
+    } catch (e) { ytCssCache = ''; }
+  }
+  return ytCssCache;
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -56,6 +66,7 @@ function createWindow() {
     wc.on('did-navigate', nav); wc.on('did-navigate-in-page', nav);
     wc.on('page-title-updated', (e, t) => { tab.title = t || 'New Tab'; push(); if (tab.pinned) savePins(); });
     wc.on('focus', () => { app.focus({ steal: true }); win.moveTop(); });
+    wc.on('dom-ready', () => { if (/(^|\.)youtube\.com$/.test(new URL(wc.getURL()).hostname)) wc.insertCSS(ytCss()).catch(() => {}); });
     return v;
   };
   const dropView = t => { if (t.view) { win.contentView.removeChildView(t.view); t.view.webContents.close(); t.view = null; } };
