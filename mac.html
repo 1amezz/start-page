@@ -239,6 +239,12 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 .note::placeholder{color:rgba(255,255,255,.35)}
 .colm#colTools,.colm#colNotes{background:transparent;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0}
 .colm#colTools .ch,.colm#colNotes .ch{display:none}
+
+/* widgets flow in a vertical masonry that scrolls down, not sideways */
+.cols{display:block!important;column-width:250px;column-gap:18px;overflow-x:hidden!important;overflow-y:auto!important}
+.cols>.colm,.cols .bigcard{width:auto!important;max-height:none!important;height:auto!important;display:block;break-inside:avoid;margin:0 0 18px!important;overflow:visible}
+.cols #favs{max-height:340px;overflow-y:auto;scrollbar-width:none}
+.cols>.colm[aria-label="Today"],.cols>#colAct,.cols>#colTools,.cols>#colNotes{display:contents}
 </style>
 </head>
 <body>
