@@ -15,8 +15,8 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1120,
     height: 760,
-    minWidth: 800,
-    minHeight: 560,
+    minWidth: 380,
+    minHeight: 320,
     frame: false,                      // no title bar and no red/yellow/green buttons
     transparent: true,                 // no window background: only the widgets are drawn
     hasShadow: false,
@@ -59,6 +59,16 @@ ipcMain.on('start-drag-begin', e => {
 ipcMain.on('start-drag-move', (e, dx, dy) => {
   const w = BrowserWindow.fromWebContents(e.sender), p = w && dragStart.get(w);
   if (w && p && !w.isDestroyed()) w.setPosition(Math.round(p[0] + dx), Math.round(p[1] + dy));
+});
+
+const sizeStart = new WeakMap();
+ipcMain.on('start-resize-begin', e => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w) sizeStart.set(w, w.getSize());
+});
+ipcMain.on('start-resize-move', (e, dx, dy) => {
+  const w = BrowserWindow.fromWebContents(e.sender), s = w && sizeStart.get(w);
+  if (w && s && !w.isDestroyed()) w.setSize(Math.max(380, Math.round(s[0] + dx)), Math.max(320, Math.round(s[1] + dy)));
 });
 
 app.whenReady().then(() => {

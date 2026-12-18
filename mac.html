@@ -245,11 +245,15 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
 .cols>.colm,.cols .bigcard{width:auto!important;max-height:none!important;height:auto!important;display:block;break-inside:avoid;margin:0 0 18px!important;overflow:visible}
 .cols #favs{max-height:340px;overflow-y:auto;scrollbar-width:none}
 .cols>.colm[aria-label="Today"],.cols>#colAct,.cols>#colTools,.cols>#colNotes{display:contents}
+.rgrip{display:none}
+.native .rgrip{display:flex;position:fixed;right:4px;bottom:4px;width:26px;height:26px;align-items:center;justify-content:center;color:rgba(255,255,255,.55);z-index:30;cursor:nwse-resize;border-radius:8px}
+.native .rgrip:hover{background:rgba(255,255,255,.14);color:#fff}
 </style>
 </head>
 <body>
 <div class="wall" aria-hidden="true"><i></i></div>
 <div class="dragbar" aria-hidden="true"></div>
+<div class="rgrip" id="rgrip" aria-hidden="true" title="Drag to resize"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14 5L5 14M14 10l-4 4"/></svg></div>
 <button class="minbtn" id="minbtn" type="button" aria-label="Minimize" title="Minimize (⌘M)"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
 
 <!-- floating Safari-style toolbar -->
@@ -406,13 +410,16 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
   var isApp = isNative || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || /[?&]app=1\b/.test(location.search);
   // Native app: the window is transparent, so let clicks pass through empty areas to apps behind it.
   if (isNative && window.startNative) {
-    var ignoring = null, dr = null, moved = false;
-    var HIT = '.toolbar,.minbtn,.win,.tabsel,.bigcard,.ask,.dragbar,dialog,.toast,.win.is-settings,#colRecent,.colm[aria-label="Favorites"],.hint,.fdlg,#fdlg';
+    var ignoring = null, dr = null, moved = false, rs = null;
+    var HIT = '.toolbar,.minbtn,.win,.tabsel,.bigcard,.ask,.dragbar,.rgrip,dialog,.toast,.win.is-settings,#colRecent,.colm[aria-label="Favorites"],.hint,.fdlg,#fdlg';
     function setIgnore(v) { if (v !== ignoring) { ignoring = v; window.startNative.setIgnore(v); } }
-    document.addEventListener('mousemove', function (e) { if (dr) return; setIgnore(!(e.target && e.target.closest && e.target.closest(HIT))); }, true);
+    document.addEventListener('mousemove', function (e) { if (dr || rs) return; setIgnore(!(e.target && e.target.closest && e.target.closest(HIT))); }, true);
     document.addEventListener('mouseleave', function () { setIgnore(true); });
     setIgnore(true);
     $('minbtn').addEventListener('click', function () { window.startNative.minimize(); });
+    $('rgrip').addEventListener('mousedown', function (e) { if (e.button !== 0) return; e.preventDefault(); rs = { x: e.screenX, y: e.screenY }; window.startNative.resizeBegin(); });
+    document.addEventListener('mousemove', function (e) { if (rs) window.startNative.resizeMove(e.screenX - rs.x, e.screenY - rs.y); }, true);
+    document.addEventListener('mouseup', function () { rs = null; });
     // drag the window by the toolbar, search bar included: a click still focuses, a drag moves
     document.addEventListener('mousedown', function (e) {
       if (e.button !== 0 || !e.target.closest('.toolbar,.dragbar,.bigcard .g,.colm .ch') || e.target.closest('button,a')) return;
