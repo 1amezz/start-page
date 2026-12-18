@@ -49,6 +49,8 @@ ipcMain.on('start-ignore', (e, v) => {
   if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!v, { forward: true });
 });
 
+ipcMain.on('start-minimize', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w && !w.isDestroyed()) w.minimize(); });
+
 const dragStart = new WeakMap();
 ipcMain.on('start-drag-begin', e => {
   const w = BrowserWindow.fromWebContents(e.sender);
