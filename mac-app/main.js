@@ -30,7 +30,7 @@ function createWindow() {
   let busy = false;
   const poll = setInterval(() => {
     if (win.isDestroyed()) return clearInterval(poll);
-    if (busy || win.isFocused() || !win.isVisible()) return;
+    if (busy || !win.isVisible()) return;
     const p = screen.getCursorScreenPoint(), b = win.getContentBounds();
     if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) return;
     busy = true;
@@ -65,7 +65,7 @@ ipcMain.on('start-minimize', e => { const w = BrowserWindow.fromWebContents(e.se
 
 ipcMain.on('start-raise', e => {
   const w = BrowserWindow.fromWebContents(e.sender);
-  if (w && !w.isDestroyed() && !w.isFocused()) { app.focus({ steal: true }); w.show(); w.moveTop(); w.focus(); }
+  if (w && !w.isDestroyed()) { app.focus({ steal: true }); w.show(); w.moveTop(); w.focus(); }
 });
 ipcMain.on('start-close', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.close(); });
 
