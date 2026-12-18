@@ -423,6 +423,8 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
     $('rgrip').addEventListener('mousedown', function (e) { if (e.button !== 0) return; e.preventDefault(); rs = { x: e.screenX, y: e.screenY }; window.startNative.resizeBegin(); });
     document.addEventListener('mousemove', function (e) { if (rs) window.startNative.resizeMove(e.screenX - rs.x, e.screenY - rs.y); }, true);
     document.addEventListener('mouseup', function () { rs = null; });
+    // a click on Start while it sits behind other windows brings it to the front
+    document.addEventListener('mousedown', function () { window.startNative.raise(); }, true);
     $('xclose').addEventListener('click', function () { window.startNative.close(); });
     // drag the window by the toolbar, search bar included: a click still focuses, a drag moves
     document.addEventListener('mousedown', function (e) {

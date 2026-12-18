@@ -21,7 +21,7 @@ function createWindow() {
     transparent: true,                 // no window background: only the widgets are drawn
     hasShadow: false,
     backgroundColor: '#00000000',
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, acceptFirstMouse: true, preload: path.join(__dirname, 'preload.js') }
   });
 
   // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
@@ -51,6 +51,10 @@ ipcMain.on('start-ignore', (e, v) => {
 
 ipcMain.on('start-minimize', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w && !w.isDestroyed()) w.minimize(); });
 
+ipcMain.on('start-raise', e => {
+  const w = BrowserWindow.fromWebContents(e.sender);
+  if (w && !w.isDestroyed() && !w.isFocused()) { app.focus({ steal: true }); w.show(); w.moveTop(); w.focus(); }
+});
 ipcMain.on('start-close', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w) w.close(); });
 
 const dragStart = new WeakMap();
