@@ -508,8 +508,13 @@ body.nowall,body.fill{background:radial-gradient(ellipse at 28% -10%,#232823 0%,
   $('q').addEventListener('input', function () { $('hint').textContent = ''; });
   $('bGo').addEventListener('click', function () { $('bar').requestSubmit(); });
   $('bNew').addEventListener('click', function () { showHome(); $('q').value = ''; $('q').focus(); });
-  $('bBack').addEventListener('click', function () { history.back(); });
-  $('bFwd').addEventListener('click', function () { history.forward(); });
+  $('bBack').addEventListener('click', function () { if (isNative && window.startNative && window.startNative.back) window.startNative.back(); else history.back(); });
+  $('bFwd').addEventListener('click', function () { if (isNative && window.startNative && window.startNative.forward) window.startNative.forward(); else history.forward(); });
+  if (isNative) {
+    window.__setUrl = function (u) { $('q').value = u; };
+    window.__viewClosed = function () { $('q').value = ''; };
+    document.addEventListener('click', function (e) { if (window.startNative && window.startNative.home && e.target.closest && e.target.closest('.tabsel,#bNew,#bTabs')) window.startNative.home(); }, true);
+  }
   $('bTabs').addEventListener('click', function () { showSettings(); });
   $('bSide').addEventListener('click', function () { document.body.classList.toggle('nosel'); });
   var toastT;
