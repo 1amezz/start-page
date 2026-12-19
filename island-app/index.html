@@ -149,6 +149,10 @@ function render() {
     $('fillB').style.width = batt.pct + '%'; $('handleB').style.left = Math.min(92, Math.max(8, batt.pct)) + '%'; $('pFill').style.width = batt.pct + '%';
     $('etaB').textContent = eta(); $('pEta').textContent = eta();
     $('pBat').style.display = '';
+    var live = !!(batt.charging || batt.full), pc = live ? '' : '#fff';
+    $('pBat').style.setProperty('--col', live ? col : (col === R ? R : '#fff'));
+    $('pBolt').style.display = live ? '' : 'none';
+    var pe = $('pEta'); pe.style.visibility = live || batt.mins ? '' : 'hidden';
   } else { $('pBat').style.display = 'none'; }
 
   if (mode !== shown) {
