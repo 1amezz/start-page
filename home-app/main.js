@@ -80,6 +80,16 @@ const PLAYERS = [['Spotify', '/Applications/Spotify.app'], ['Music', '/System/Ap
 const safari = require('./safari-media');
 let safariMedia = null;
 function pollSafari() { safari.poll(r => { safariMedia = (r && r !== 'blocked') ? r : null; }); }
+
+// The YouTube web app (made with Safari's Add to Dock) holds a "HTMLMediaElement playback" power assertion while a video plays.
+let webAppMedia = null;
+function pollWebApp() {
+  execFile('pmset', ['-g', 'assertions'], { timeout: 3000 }, (err, out) => {
+    if (err) return;
+    const playing = /\(Web App\):[^\n]*HTMLMediaElement playback/.test(String(out));
+    webAppMedia = playing ? { app: 'YouTube', state: 'playing', title: 'YouTube', artist: 'Playing in the YouTube app', art: '', pos: 0, dur: 0 } : null;
+  });
+}
 let asMedia = null;
 function pollMedia() {
   const found = []; let pending = 0;
@@ -113,10 +123,12 @@ function emitMedia() {
   if (y && y.title && (!asMedia || asMedia.state !== 'playing' || y.state === 'playing')) {
     send('media', { app: 'Start', state: y.state || 'paused', title: y.title, artist: y.artist || '', art: y.art || '', pos: y.pos || 0, dur: y.dur || 0 });
   } else if (safariMedia && (!asMedia || asMedia.state !== 'playing')) send('media', safariMedia);
+  else if (webAppMedia && (!asMedia || asMedia.state !== 'playing')) send('media', webAppMedia);
   else send('media', asMedia);
 }
 ipcMain.on('h-media', (e, c) => {
   if (!['prev', 'next', 'toggle'].includes(c)) return;
+  if (webAppMedia && !safariMedia && (!asMedia || asMedia.state !== 'playing')) return;
   const y = readStart();
   const useStart = y && y.title && (!asMedia || asMedia.state !== 'playing' || y.state === 'playing');
   if (useStart) { try { fs.writeFileSync(CMD_F, JSON.stringify({ cmd: c === 'toggle' ? 'playpause' : c === 'prev' ? 'previous' : 'next', ts: Date.now() })); } catch (e2) {} return; }
@@ -151,7 +163,7 @@ ipcMain.on('h-launch', (e, t) => {
   else if (t && t.app && APPS[t.app]) execFile('open', [APPS[t.app].p]);
   else if (t && t.search) { try { fs.writeFileSync(path.join(os.homedir(), '.glass-search'), String(Date.now())); } catch (e2) {} if (!isDockUp) execFile('open', ['-a', 'GlassDock']); }
   else if (t && t.player) {
-    const m = (safariMedia && (!asMedia || asMedia.state !== 'playing')) ? safariMedia : asMedia;
+    const m = (safariMedia && (!asMedia || asMedia.state !== 'playing')) ? safariMedia : (webAppMedia && (!asMedia || asMedia.state !== 'playing')) ? webAppMedia : asMedia;
     execFile('open', ['-a', m && m.app ? m.app : 'Music']);
   }
 });
@@ -247,7 +259,7 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   createWin(); buildTray(); if (app.dock) app.dock.hide();
   app.setLoginItemSettings({ openAtLogin: true });
-  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(pollSafari, 2500); pollSafari(); setInterval(emitMedia, 700);
+  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(pollSafari, 2500); pollSafari(); setInterval(pollWebApp, 2500); pollWebApp(); setInterval(emitMedia, 700);
   setInterval(() => pushMockups(false), 3000); setInterval(pollWeather, 15 * 60 * 1000);
 });
 app.on('activate', () => { if (!win || win.isDestroyed()) createWin(); else win.show(); });

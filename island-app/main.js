@@ -102,6 +102,16 @@ function readStart() {
 const safari = require('./safari-media');
 let safariMedia = null;
 function pollSafari() { safari.poll(r => { safariMedia = (r && r !== 'blocked') ? r : null; }); }
+
+// The YouTube web app (made with Safari's Add to Dock) holds a "HTMLMediaElement playback" power assertion while a video plays.
+let webAppMedia = null;
+function pollWebApp() {
+  execFile('pmset', ['-g', 'assertions'], { timeout: 3000 }, (err, out) => {
+    if (err) return;
+    const playing = /\(Web App\):[^\n]*HTMLMediaElement playback/.test(String(out));
+    webAppMedia = playing ? { app: 'YouTube', state: 'playing', title: 'YouTube', artist: 'Playing in the YouTube app', art: '', pos: 0, dur: 0 } : null;
+  });
+}
 let curMedia = null;
 function emitMedia() {
   if (!win || win.isDestroyed()) return;
@@ -109,6 +119,7 @@ function emitMedia() {
   let pick = asMedia;
   if (st && (!pick || st.state === 'playing' || pick.state !== 'playing')) pick = st;
   if (safariMedia && (!pick || pick.state !== 'playing')) pick = safariMedia;
+  if (webAppMedia && (!pick || pick.state !== 'playing')) pick = webAppMedia;
   curMedia = pick;
   const base = pick ? { app: pick.app, state: pick.state, title: pick.title, artist: pick.artist, art: pick.art } : null;
   const key = JSON.stringify(base);
@@ -118,6 +129,7 @@ function emitMedia() {
 ipcMain.on('island-media', (e, cmd) => {
   if (!curMedia || !['prev', 'next', 'playpause'].includes(cmd)) return;
   if (curMedia.app === 'Start') { try { fs.writeFileSync(CMD_F, JSON.stringify({ cmd, ts: Date.now() })); } catch (e2) {} return; }
+  if (curMedia.app === 'YouTube') return;
   if (curMedia.app === 'Safari') { safari.control(cmd, curMedia, () => setTimeout(pollSafari, 150)); return; }
   const verb = { prev: 'previous track', next: 'next track', playpause: 'playpause' }[cmd];
   execFile('osascript', ['-e', `tell application "${curMedia.app}" to ${verb}`], () => { setTimeout(pollMedia, 80); setTimeout(pollMedia, 500); });
@@ -194,6 +206,7 @@ function create() {
   if (os.uptime() < 600) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('unlock', 0); }, 2500);
   setInterval(pollMedia, 3000); pollMedia();
   setInterval(pollSafari, 2500); pollSafari();
+  setInterval(pollWebApp, 2500); pollWebApp();
   // Spotify and Music announce every play/pause/track change: react the instant they do
   [['com.spotify.client.PlaybackStateChanged', 'Spotify'], ['com.apple.Music.playerInfo', 'Music'], ['com.apple.iTunes.playerInfo', 'Music']].forEach(([n, appName]) => {
     try {
