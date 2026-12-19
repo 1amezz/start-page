@@ -33,7 +33,8 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 .eta{min-width:46px;text-align:right;color:var(--col,var(--g));font-weight:700}
 
 /* panel */
-.panel{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:16px 20px;gap:12px}
+.panel{flex-direction:row;align-items:stretch;justify-content:flex-start;padding:16px 20px;gap:22px}
+.pc{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
 .row{display:flex;align-items:center;gap:12px}
 .big{font-size:40px;font-weight:600;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;flex:1;line-height:1}
 .sub{font-size:11px;font-weight:600;color:rgba(255,255,255,.45);letter-spacing:.5px;text-transform:uppercase}
@@ -86,17 +87,19 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
   <div class="v c done" id="vDone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="doneT">Time’s up</span></div>
 
   <div class="v panel" id="vPanel">
-    <div class="row"><div><div class="sub">Focus</div><div class="big" id="pBig" style="margin-top:6px">25:00</div></div><span style="flex:1"></span>
+    <div class="pc"><div class="row"><div><div class="sub">Focus</div><div class="big" id="pBig" style="margin-top:6px">25:00</div></div><span style="flex:1"></span>
       <button class="btn" id="pReset" title="Reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       <button class="btn go" id="pGo" title="Start"><svg id="pGoI" width="16" height="16" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button></div>
     <div class="chips" id="chips"></div>
     <div class="mini" id="pBat"><svg class="bolt" id="pBolt" viewBox="0 0 24 24" fill="var(--col,var(--g))" style="width:14px;height:14px"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span class="num" id="pBatN" style="color:var(--col,var(--g));min-width:34px">76%</span><div class="track" style="flex:1"><div class="fill" id="pFill" style="width:76%"></div></div><span class="eta" id="pEta" style="min-width:60px;font-size:12px">~15m</span></div>
-    <div class="mus" id="pMusic" style="display:none"><div class="stat"><div class="cover lg" id="pmC">♪</div><div class="t" style="flex:1"><span class="mt" id="pmT"></span><span class="ma" id="pmA"></span></div><div class="pills lg" id="pmP" data-min="5" data-max="28"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="stat" id="pClaude" style="display:none"><img class="orb" style="width:18px;height:18px" src="orb.webp" alt=""><span class="t" id="pClaudeT">Working…</span><button class="stop" id="pStop">Stop</button></div>
+  </div>
+    <div class="pc" id="pcR"><div class="mus" id="pMusic" style="display:none"><div class="stat"><div class="cover lg" id="pmC">♪</div><div class="t" style="flex:1"><span class="mt" id="pmT"></span><span class="ma" id="pmA"></span></div><div class="pills lg" id="pmP" data-min="5" data-max="28"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="ctl"><button class="btn" id="pPrev" title="Previous"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
       <button class="btn go" id="pPP" title="Play / pause"><svg id="pPPI" width="15" height="15" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button>
       <button class="btn" id="pNext" title="Next"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z"/></svg></button></div></div>
     <div class="stat wx" id="pWx" style="display:none"><span id="wxI" style="font-size:28px;line-height:1">☀️</span><div class="t" style="flex:1"><span class="mt" id="wxT" style="font-size:20px;font-weight:700">72°</span><span class="ma" id="wxS">Sunny</span></div><span class="ma" id="wxHL" style="text-align:right;line-height:1.5">H 78°<br>L 61°</span></div>
-    <div class="stat" id="pClaude" style="display:none"><img class="orb" style="width:18px;height:18px" src="orb.webp" alt=""><span class="t" id="pClaudeT">Working…</span><button class="stop" id="pStop">Stop</button></div>
+    </div>
   </div>
 </div></div>
 <script>
@@ -191,7 +194,7 @@ function render() {
     $('pPPI').innerHTML = media.state === 'playing' ? '<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
   }
   var hasW = !!wx;
-  $('pWx').style.display = hasW ? 'flex' : 'none';
+  $('pWx').style.display = hasW ? 'flex' : 'none'; $('pcR').style.display = (hasM || hasW) ? 'flex' : 'none';
   if (hasW) {
     var wc = wxInfo(wx.code, wx.day); $('wxI').textContent = wc[0]; $('wxT').textContent = wx.temp + '°'; $('wxS').textContent = wc[1] + (wx.city ? ' · ' + wx.city : ''); $('wxHL').innerHTML = 'H ' + wx.hi + '°<br>L ' + wx.lo + '°';
     $('clockW').textContent = wc[0] + ' ' + wx.temp + '°';
@@ -199,7 +202,7 @@ function render() {
   var key = mode + (mode === 'panel' ? (hasM ? '+m' : '') + (hasW ? '+w' : '') : (mode === 'clock' && hasW ? '+w' : ''));
   if (key !== shown) {
     shown = key;
-    var s = SIZES[mode].slice(); if (mode === 'panel') s[1] += (hasM ? 100 : 0) + (hasW ? 64 : 0); if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
+    var s = SIZES[mode].slice(); if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = Math.max(s[1], 32 + (hasM ? 120 : 0) + (hasW ? 58 : 0) + (hasM && hasW ? 12 : 0) + 4); } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
     for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
   }
 }

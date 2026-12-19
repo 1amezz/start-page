@@ -141,7 +141,7 @@ async function pollWeather() {
 }
 
 function create() {
-  const W = 460, H = 350;
+  const W = 800, H = 270;
   const d = screen.getPrimaryDisplay();
   win = new BrowserWindow({
     width: W, height: H,
