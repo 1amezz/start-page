@@ -156,7 +156,7 @@ ipcMain.on('h-mock-add', async () => {
 
 async function createWin() {
   win = new BrowserWindow({
-    width: Math.round(940 * (cfg.scale || 1.1)), height: Math.round(660 * (cfg.scale || 1.1)), show: false, enableLargerThanScreen: true, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
+    width: Math.round(940 * (cfg.scale || 1.0)), height: Math.round(660 * (cfg.scale || 1.0)), show: false, enableLargerThanScreen: true, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false }
   });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
@@ -194,7 +194,7 @@ function buildTray() {
   tray.on('click', toggle);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show / hide Home', click: toggle },
-    { label: 'Size', submenu: [['Small', 0.9], ['Medium', 1.1], ['Large', 1.25]].map(([n, v]) => ({ label: n, type: 'radio', checked: Math.abs((cfg.scale || 1.1) - v) < .01, click: () => setScale(v) })) },
+    { label: 'Size', submenu: [["Small", 0.85], ["Medium", 1.0], ["Large", 1.2]].map(([n, v]) => ({ label: n, type: 'radio', checked: Math.abs((cfg.scale || 1.0) - v) < .01, click: () => setScale(v) })) },
     { label: 'Center on screen', click: () => win.center() },
     { label: 'Open mockups folder', click: () => shell.openPath(MOCK_DIR) },
     { label: 'Open at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked }) },
