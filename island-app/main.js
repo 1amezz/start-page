@@ -38,7 +38,7 @@ function create() {
   const d = screen.getPrimaryDisplay();
   win = new BrowserWindow({
     width: W, height: H,
-    x: Math.round(d.bounds.x + d.bounds.width / 2 - W / 2), y: d.bounds.y + 5,
+    x: Math.round(d.bounds.x + d.bounds.width / 2 - W / 2), y: d.bounds.y + 2,
     frame: false, transparent: true, hasShadow: false, resizable: false, focusable: false,
     skipTaskbar: true, backgroundColor: '#00000000',
     webPreferences: { sandbox: true, contextIsolation: true, preload: path.join(__dirname, 'preload.js') }

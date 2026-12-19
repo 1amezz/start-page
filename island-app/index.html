@@ -181,7 +181,8 @@ document.addEventListener('mousemove', function (e) {
   var inside = e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
   if (inside !== over) { over = inside; window.island.hover(inside); }
   clearTimeout(collapseT);
-  if (panelOpen && !inside) collapseT = setTimeout(closePanel, 1800);
+  if (inside && !panelOpen && alertMode !== 'done') openPanel();
+  else if (panelOpen && !inside) collapseT = setTimeout(closePanel, 500);
 });
 
 /* ---- events from the app ---- */
