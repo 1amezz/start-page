@@ -25,16 +25,18 @@ let lastAc = null, plugAt = 0;
 function pollBattery() {
   execFile('pmset', ['-g', 'batt'], (err, out) => {
     if (err || !win || win.isDestroyed()) return;
+    const pm = out.match(/(\d+)%/);
+    if (!pm) return;                                   // desktop Mac with no battery
     const ac = /AC Power/.test(out);
-    const m = out.match(/(\d+)%;\s*([a-zA-Z ]+?);\s*(?:(\d+):(\d+) remaining|\(no estimate\)|\(finishing charge\)|present)/);
-    if (!m) return;                                    // desktop Mac with no battery
-    const pct = parseInt(m[1], 10), word = m[2].trim();
-    const mins = m[3] !== undefined ? parseInt(m[3], 10) * 60 + parseInt(m[4], 10) : null;
+    const pct = parseInt(pm[1], 10);
+    const tm = out.match(/(\d+):(\d+) remaining/);
+    const mins = tm ? parseInt(tm[1], 10) * 60 + parseInt(tm[2], 10) : null;
+    const notCh = /not charging/.test(out);
+    const full = ac && /charged/.test(out) && !/discharging/.test(out);
     if (lastAc === false && ac) plugAt = Date.now();
     lastAc = ac;
-    const full = ac && /^charged/.test(word);
     // macOS says "not charging" for a few seconds after the cable goes in; call it charging straight away
-    const charging = !full && ac && (/^charging|finishing/.test(word) || /finishing charge/.test(out) || Date.now() - plugAt < 25000);
+    const charging = ac && !full && ((/charging|finishing charge/.test(out) && !notCh) || Date.now() - plugAt < 25000);
     win.webContents.send('battery', { pct, ac, charging, full, mins });
   });
 }
