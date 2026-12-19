@@ -47,7 +47,7 @@ function createWindow() {
   const savePins = () => { try { fs.writeFileSync(pinFile, JSON.stringify(tabs.filter(t => t.pinned && t.url).map(t => ({ url: t.url, title: t.title })))); } catch (e) {} };
   const cur$ = () => tabs[cur];
   const stripOn = () => tabs.length > 1;
-  const viewRect = () => { const [w, h] = win.getContentSize(); const y = 88; return { x: 78, y, width: Math.max(120, w - 78), height: Math.max(120, h - y) }; };
+  const viewRect = () => { const [w, h] = win.getContentSize(); const y = 108; return { x: 78, y, width: Math.max(120, w - 78), height: Math.max(120, h - y) }; };
   const tell = js => { if (!win.isDestroyed()) win.webContents.executeJavaScript(js).catch(() => {}); };
   const syncUrl = () => tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(cur$().now || cur$().url || '') + ')');
   const push = () => tell('window.__tabs&&window.__tabs(' + JSON.stringify({ tabs: tabs.map(t => ({ t: t.title, v: !!t.view, p: !!t.pinned, h: (t.url ? new URL(t.url).hostname.replace(/^www\./, '') : (t.title || '?')).charAt(0).toUpperCase() })), cur }) + ')');

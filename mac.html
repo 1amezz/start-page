@@ -389,6 +389,37 @@ body[data-lk-tabs=pill] .tabstrip .tab:hover,body[data-lk-tabs=minimal] .tabstri
 .native .tabstrip .tab:not(.on):not(:last-child)::after{content:"";position:absolute;right:0;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.09)}
 .native .tabstrip .tab.pin{flex:0 0 44px;min-width:44px;padding:0}
 .native.fill .stage{margin-top:88px;height:calc(100vh - 88px)}
+
+/* ===== PHOTO LAYOUT: title bar, left square icons, big title + tag, segmented tabs ===== */
+.pghead{display:none}
+.native .pghead{display:flex;position:fixed;left:96px;top:68px;align-items:flex-start;gap:14px;z-index:12}
+.native.inview .pghead{display:none}
+.pghead h1{margin:0;font-size:36px;font-weight:300;letter-spacing:-.5px;line-height:1}
+.pghead .sub{font-size:17px;font-weight:300;color:rgba(255,255,255,.38);margin-top:4px;letter-spacing:.2px}
+.pghead .tag{margin-top:6px;padding:3px 11px 4px;border-radius:8px;font-size:12px;font-weight:500;color:#ff6b5e;background:rgba(255,70,50,.09);border:1px solid rgba(255,90,70,.35)}
+.native .toolbar{height:56px;background:#050606;border-bottom:1px solid rgba(255,255,255,.06)}
+.native .toolbar .tb.solid{background:transparent}
+.native .toolbar .tb{border-radius:9px;color:rgba(255,255,255,.7)}
+.native .toolbar .tb:hover{background:rgba(255,255,255,.08);color:#fff}
+.native .field{height:36px;border-radius:12px;max-width:760px;background:#0a0b0b;border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.native .field input{font-size:13.5px;font-weight:500;color:rgba(255,255,255,.85)}
+/* left column of square icons */
+.native .tabsel{position:fixed;left:18px;top:68px;transform:none;width:44px;padding:0;gap:10px;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0}
+.native .tabsel .tsep{display:none}
+.native .tabsel .ts{width:44px;height:44px;border-radius:13px;background:linear-gradient(180deg,#1a1c1b,#0e0f0f);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 6px 14px rgba(0,0,0,.5);color:rgba(255,255,255,.75);position:relative}
+.native .tabsel .ts:hover{background:linear-gradient(180deg,#232625,#141615);color:#fff}
+.native .tabsel .ts[aria-selected=true]{background:linear-gradient(160deg,#4de56b,#0b7a26);border-color:rgba(150,255,175,.5);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 22px rgba(61,220,90,.45),0 6px 14px rgba(0,0,0,.5)}
+.native .tabsel .ts[aria-selected=true]::before{content:"";position:absolute;left:-9px;top:12px;bottom:12px;width:2px;border-radius:2px;background:#6dff8a}
+/* segmented tabs (Editor / Executions / Tests) */
+body[data-lk-tabs=segment].native .tabstrip,body[data-lk-tabs=segment].native.hastabs .tabstrip{left:96px!important;right:auto!important;top:138px;height:46px;padding:4px;gap:2px;align-items:stretch;border-radius:14px;background:linear-gradient(180deg,#101211,#090a0a);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 10px 26px rgba(0,0,0,.5);max-width:calc(100vw - 130px)}
+body[data-lk-tabs=segment].native.inview .tabstrip{top:62px}
+body[data-lk-tabs=segment].native .tabstrip .tab{flex:0 1 auto;min-width:80px;max-width:210px;height:36px;padding:0 10px 0 18px;border-radius:10px;font-size:14px;font-weight:500;color:rgba(255,255,255,.6);background:transparent;box-shadow:none}
+body[data-lk-tabs=segment].native .tabstrip .tab::after{display:none!important}
+body[data-lk-tabs=segment].native .tabstrip .tab:hover{background:rgba(255,255,255,.05);color:#fff}
+body[data-lk-tabs=segment].native .tabstrip .tab.on{height:36px;background:linear-gradient(180deg,#1d1f1e,#121413);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 12px rgba(0,0,0,.5)}
+body[data-lk-tabs=segment].native .tabstrip .tab.pin{flex:0 0 44px;min-width:44px;padding:0}
+.native.fill .stage{margin-top:200px;height:calc(100vh - 200px)}
+.native.fill.inview .stage{margin-top:110px;height:calc(100vh - 110px)}
 </style>
 </head>
 <body>
@@ -413,6 +444,7 @@ body[data-lk-tabs=pill] .tabstrip .tab:hover,body[data-lk-tabs=minimal] .tabstri
   <button class="tb" id="bShare" type="button" aria-label="Copy page link" title="Copy link"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 12H5a1 1 0 00-1 1v6a1 1 0 001 1h14a1 1 0 001-1v-6a1 1 0 00-1-1h-1"/></svg></button>
   <button class="tb" id="bTabs" type="button" aria-label="Settings" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg></button>
 </header>
+<div class="pghead" id="pghead"><div><h1>Start</h1><div class="sub">/personal</div></div><span class="tag">Home</span></div>
 <div class="hint" id="hint" aria-live="polite"></div>
 
 <div class="stage" id="stage">
@@ -797,7 +829,7 @@ body[data-lk-tabs=pill] .tabstrip .tab:hover,body[data-lk-tabs=minimal] .tabstri
   /* ---------- settings: monochrome menu ---------- */
   var LK_DEF = { theme: 'original', tabs: 'original', win: 'frosted', cards: 'dark', radius: 'default', text: 'default', density: 'default', ask: 'bold' };
   function lk(label, icon, key, opts) { return { label: label, icon: icon, type: 'cycle', get: function () { return (st.look && st.look[key]) || LK_DEF[key]; }, set: function () { var cur = (st.look && st.look[key]) || LK_DEF[key]; var n = opts[(opts.indexOf(cur) + 1) % opts.length]; st.look = st.look || {}; st.look[key] = n; saveSt(); applyCustom(); } }; }
-  function applyCustom() { if (!st.lookInit) { st.lookInit = 1; st.look = { theme: 'noir', tabs: 'folder' }; saveSt(); } if (!st.lookInit2) { st.lookInit2 = 1; st.look = st.look || {}; st.look.tabs = 'folder'; saveSt(); } if (((st.look && st.look.theme) || 'original') === 'noir' && !document.getElementById('lkfont')) { var l = document.createElement('link'); l.id = 'lkfont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap'; document.head.appendChild(l); } Object.keys(LK_DEF).forEach(function (k) { var v = (st.look && st.look[k]) || LK_DEF[k]; if (v === LK_DEF[k]) document.body.removeAttribute('data-lk-' + k); else document.body.setAttribute('data-lk-' + k, v); }); }
+  function applyCustom() { if (!st.lookInit) { st.lookInit = 1; st.look = { theme: 'noir', tabs: 'folder' }; saveSt(); } if (!st.lookInit2) { st.lookInit2 = 1; st.look = st.look || {}; st.look.tabs = 'folder'; saveSt(); } if (!st.lookInit3) { st.lookInit3 = 1; st.look = st.look || {}; st.look.tabs = 'segment'; saveSt(); } if (((st.look && st.look.theme) || 'original') === 'noir' && !document.getElementById('lkfont')) { var l = document.createElement('link'); l.id = 'lkfont'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap'; document.head.appendChild(l); } Object.keys(LK_DEF).forEach(function (k) { var v = (st.look && st.look[k]) || LK_DEF[k]; if (v === LK_DEF[k]) document.body.removeAttribute('data-lk-' + k); else document.body.setAttribute('data-lk-' + k, v); }); }
   var tab = 0, pending = null, filter = '';
   function sw(label, icon, key, after) { return { label: label, icon: icon, type: 'switch', get: function () { return st[key]; }, set: function (v) { st[key] = v; saveSt(); if (after) after(); } }; }
   var TABS = [
@@ -813,7 +845,7 @@ body[data-lk-tabs=pill] .tabstrip .tab:hover,body[data-lk-tabs=minimal] .tabstri
       return { label: id, dot: 'rgb(' + ACCENTS[id].join(',') + ')', type: 'radio', get: function () { return st.accent === id; }, set: function () { st.accent = id; save('start-mac-accent', id); applyAccent(); } }; }) },
     { name: 'Customize', cap: 'Tap a row to cycle its options. Reset puts everything back to the original look, exactly as it was before customizing.', rows: [
       lk('Theme', 'home', 'theme', ['original', 'noir']),
-      lk('Browser tabs', 'grid', 'tabs', ['original', 'pill', 'folder', 'minimal']),
+      lk('Browser tabs', 'grid', 'tabs', ['original', 'segment', 'folder', 'pill', 'minimal']),
       lk('Window glass', 'home', 'win', ['frosted', 'clear', 'solid']),
       lk('Cards', 'grid', 'cards', ['dark', 'light', 'clear']),
       lk('Corners', 'images', 'radius', ['default', 'sharp', 'round']),
