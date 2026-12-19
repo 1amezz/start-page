@@ -159,9 +159,10 @@ function createWindow() {
         const C = new (window.AudioContext || window.webkitAudioContext)();
         if (C.state !== 'running') await C.resume();
         if (C.state === 'running') {
-          const s = C.createMediaElementSource(v), a = C.createAnalyser(); a.fftSize = 64; s.connect(a); a.connect(C.destination);
-          const d = new Uint8Array(a.frequencyBinCount);
-          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 7; i++) { let t = 0; for (let j = 0; j < 4; j++) t += d[i * 4 + j + 1]; o.push(Math.min(1, t / 4 / 190)); } return o; };
+          const s = C.createMediaElementSource(v), a = C.createAnalyser(); a.fftSize = 512; s.connect(a); a.connect(C.destination);
+          const d = new Uint8Array(a.frequencyBinCount); a.smoothingTimeConstant = 0.55;
+          const edges = [1, 2, 4, 7, 12, 22, 45, 110], pk = [30, 30, 30, 30, 30, 30, 30], av = [0, 0, 0, 0, 0, 0, 0];
+          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 7; i++) { let t = 0; const n = edges[i + 1] - edges[i]; for (let j = edges[i]; j < edges[i + 1]; j++) t += d[j]; t /= n; pk[i] = Math.max(t, pk[i] * 0.992, 30); av[i] = av[i] * 0.88 + t * 0.12; o.push(Math.max(0, Math.min(1, (t / pk[i]) * 0.5 + ((t - av[i]) / pk[i]) * 2.4 + 0.08))); } return o; };
         } else C.close();
       } catch (e) {}
     }
