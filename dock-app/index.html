@@ -37,17 +37,17 @@ body.lens-style .it .gh{background:none;box-shadow:none}
 body.lens-style .it.hid img,body.lens-style .it.hid .gh{opacity:0}
 body.lens-style #tip{display:none}
 #lim,#llab,#lens::before,#lens::after,#lgh{display:none}
-body.lens-style #lens{top:0;height:90px;width:98px;border-radius:30px;
+body.lens-style #lens{top:12px;height:66px;width:78px;border-radius:24px;
  background:radial-gradient(90% 80% at 50% 50%,rgba(8,8,9,.98),rgba(12,12,14,.95));
  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32),inset 0 0 22px rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px) brightness(1.1)}
-body.lens-style #lens::before,body.lens-style #lens::after{display:block;content:"";position:absolute;left:14px;right:14px;height:20px;border-radius:50%;
+body.lens-style #lens::before,body.lens-style #lens::after{display:block;content:"";position:absolute;left:10px;right:10px;height:20px;border-radius:50%;
  background:linear-gradient(180deg,rgba(215,230,255,.75),rgba(170,190,225,.25));filter:blur(.6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
-body.lens-style #lens::before{top:1px;border-radius:24px 24px 50% 50%/24px 24px 100% 100%;height:15px}
-body.lens-style #lens::after{bottom:1px;border-radius:50% 50% 24px 24px/100% 100% 24px 24px;height:15px}
-body.lens-style #lim,body.lens-style #lgh{display:block;position:absolute;left:50%;top:15px;width:32px;height:32px;margin-left:-16px;z-index:2}
+body.lens-style #lens::before{top:1px;border-radius:18px 18px 50% 50%/18px 18px 100% 100%;height:8px}
+body.lens-style #lens::after{bottom:1px;border-radius:50% 50% 18px 18px/100% 100% 18px 18px;height:8px}
+body.lens-style #lim,body.lens-style #lgh{display:block;position:absolute;left:50%;top:9px;width:26px;height:26px;margin-left:-13px;z-index:2}
 body.lens-style #lgh{border-radius:11px;background:linear-gradient(180deg,#2b2f36,#0e1014);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);align-items:center;justify-content:center}
-body.lens-style #lgh svg{width:26px;height:26px}
-body.lens-style #llab{display:block;position:absolute;left:0;right:0;top:54px;text-align:center;font-size:12.5px;font-weight:500;z-index:2;white-space:nowrap}
+body.lens-style #lgh svg{width:17px;height:17px}
+body.lens-style #llab{display:block;position:absolute;left:0;right:0;top:38px;text-align:center;font-size:11px;font-weight:500;z-index:2;white-space:nowrap}
 </style></head><body>
 <div id="tip"></div>
 <div id="row"><div id="pill"><div id="lens"><img id="lim"><div id="lgh"></div><div id="llab"></div></div></div>
@@ -83,7 +83,7 @@ function frame(){
   if(tx!==null){
     if(lx===null||!lens.classList.contains('on'))lx=tx; else lx+=(tx-lx)*.2;
     lens.classList.add('on');tip.classList.add('on');
-    lens.style.left=(lx-pr.left-(style==='lens'?49:33))+'px';
+    lens.style.left=(lx-pr.left-(style==='lens'?39:33))+'px';
     tip.style.left=lx+'px';tip.textContent=els[act].label;
   }else{lens.classList.remove('on');tip.classList.remove('on')}
   if(style==='lens'){
