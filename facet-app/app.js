@@ -3,6 +3,7 @@ import { shapeMetrics, skinMetrics, scanQuality, poseFromMatrix, poseFromLandmar
 import { frame, drawFace, drawOverlay, drawIdle, alignedCanvas, setFaceLandmarker } from './render.js';
 import { insights, changes, changeText, flatten } from './coach.js';
 import { answer, aiContext, describe } from './profile.js';
+import { SOURCE_NOTE } from './knowledge.js';
 
 const $ = id => document.getElementById(id), W = 1200, H = 740, DPR = 2;
 const api = window.facet || {};
@@ -37,6 +38,7 @@ async function loadModel() {
 const toLm = a => a.map(p => ({ x: p[0], y: p[1], z: p[2] }));
 async function refresh(selectLast) {
   scans = (await api.listScans()) || [];
+  if (selectLast) sel = null;
   if (selectLast || !A) { B = scans.length ? scans[scans.length - 1].id : null; A = scans.length > 1 ? scans[0].id : B; }
   if (A && !scans.find(s => s.id === A)) A = scans[0] && scans[0].id; if (B && !scans.find(s => s.id === B)) B = scans.length ? scans[scans.length - 1].id : null;
   renderAll();
@@ -51,7 +53,7 @@ const fdate = ts => new Date(ts).toLocaleDateString(undefined, { day: 'numeric',
 const ftime = ts => new Date(ts).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
 /* ---------- views ---------- */
-const CATS = { structure: ['symmetry', 'jawCheek', 'lowerThird', 'fwhr', 'chinAngle'], eyes: ['canthalTilt', 'eyeOpen', 'underEye', 'browLift', 'eyeSpacing'], skin: ['evenness', 'redness', 'underEye', 'facialHair', 'browDensity'], groom: ['browDensity', 'facialHair', 'browLift', 'evenness', 'underEye'] };
+const CATS = { structure: ['jawCheek', 'lowerThird', 'fwhr', 'chinAngle', 'eyeSpacing'], eyes: ['canthalTilt', 'eyeOpen', 'underEye', 'browLift', 'eyeSpacing'], skin: ['evenness', 'redness', 'underEye', 'facialHair', 'browDensity'], groom: ['browDensity', 'facialHair', 'browLift', 'evenness', 'underEye'] };
 const CATNAME = { structure: 'Structure', eyes: 'Eyes', skin: 'Skin', groom: 'Grooming' };
 const HINT = { symmetry: 'How closely the left and right halves mirror each other', jawCheek: 'Jaw width relative to cheek width', lowerThird: 'Lower face length vs mid face', fwhr: 'Face width vs upper-face height', chinAngle: 'How tapered the chin is', canthalTilt: 'Tilt of the eye line, outer corner up is positive', eyeOpen: 'Eye opening vs eye width', eyeSpacing: 'Gap between eyes vs eye width', browLift: 'Brow to eyelid distance, relative to eye spacing', underEye: 'How much darker the under-eye is than your cheek', evenness: 'Consistency of tone and texture', redness: 'Cheek redness in this light', browDensity: 'How filled-in the brows read', facialHair: 'Shadow from stubble or beard' };
 function setView(v) {
@@ -67,13 +69,16 @@ function setView(v) {
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.v));
 $('startscan').onclick = () => setView('scan');
 document.querySelectorAll('#cats button').forEach(b => b.onclick = () => { cat = b.dataset.c; document.querySelectorAll('#cats button').forEach(x => x.classList.toggle('on', x === b)); $('catpill').firstElementChild.nextSibling.textContent = 'Category · ' + CATNAME[cat]; renderOver(); });
-$('tglmesh').onclick = () => { showMesh = !showMesh; $('tglmesh').classList.toggle('on', showMesh); }; $('tglmesh').classList.add('on');
+$('tglmesh').onclick = () => { showMesh = !showMesh; $('tglmesh').classList.toggle('on', showMesh); if (view === 'over') renderOver(); }; $('tglmesh').classList.add('on');
 
 function renderAll() { renderOver(); renderTime(); renderCoach(); }
 
 /* ---------- overview ---------- */
-const ANCH = { L1: { lm: 234, x: 306, y: 386 }, L2: { lm: 58, x: 306, y: 510 }, R1: { lm: 468, x: 894, y: 157 }, R2: { lm: 280, x: 894, y: 291 }, R3: { lm: 397, x: 894, y: 425 } };
-let activeAnch = [];
+const ANCH = { L1: { lm: 234, x: 500, y: 352 }, L2: { lm: 58, x: 292, y: 484 }, R1: { lm: 473, x: 876, y: 150 }, R3: { lm: 280, x: 894, y: 450 }, LAB: { lm: 435, x: 790, y: 476 } };
+let activeAnch = [], sel = null, showThermal = true, showBeam = true, playT = null;
+const shown = () => (sel != null && scans[sel]) || latest();
+const ICO = { arr: '<svg viewBox="0 0 12 12"><path d="M3 9l6-6M4 3h5v5"/></svg>', pulse: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>', ruler: '<svg viewBox="0 0 24 24"><path d="M4 16L16 4l4 4L8 20z M8 12l2 2M11 9l2 2"/></svg>', eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', drop: '<svg viewBox="0 0 24 24"><path d="M12 3s6 6 6 11a6 6 0 01-12 0c0-5 6-11 6-11z"/></svg>', cfg: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>', heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/></svg>', spark: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>', face: '<svg viewBox="0 0 24 24"><path d="M12 3c4 0 7 3 7 7 0 5-3 8-7 11-4-3-7-6-7-11 0-4 3-7 7-7z"/></svg>' };
+const GICON = { symmetry: 'face', jawCheek: 'ruler', lowerThird: 'ruler', fwhr: 'ruler', chinAngle: 'ruler', canthalTilt: 'eye', eyeOpen: 'eye', eyeSpacing: 'eye', browLift: 'eye', underEye: 'drop', evenness: 'drop', redness: 'drop', browDensity: 'eye', facialHair: 'pulse' };
 const ringSvg = (p, label) => '<svg class="ring" viewBox="0 0 62 62"><circle class="t" cx="31" cy="31" r="25"/><circle class="p" cx="31" cy="31" r="25" stroke-dasharray="' + (157 * Math.max(0, Math.min(100, p)) / 100).toFixed(1) + ' 157"/><text x="31" y="38">' + label + '</text></svg>';
 function deltaChip(k) {
   if (scans.length < 2) return '<span class="chip">first scan</span>';
@@ -84,41 +89,67 @@ function deltaChip(k) {
 }
 function metricCard(el, k, sc) {
   const c = CATALOG[k], v = flatten(sc)[k], txt = v == null ? '–' : v.toFixed(c.dec);
-  el.innerHTML = '<div class="lab">' + c.label + '</div>' + deltaChip(k) + '<div class="hint">' + (HINT[k] || '') + '</div><div class="val">' + txt + '<small>' + c.unit + '</small></div>';
-  el.dataset.k = k;
+  el.innerHTML = '<div class="lab">' + c.label + '</div>' + deltaChip(k) + '<div class="arr">' + ICO.arr + '</div><div class="un">' + (ICO[GICON[k]] || ICO.pulse) + '<span>' + (c.unit.trim() || 'index') + '</span></div><div class="val">' + txt + '<small>' + (c.unit || '') + '</small></div>';
+  el.dataset.k = k; el.title = HINT[k] || '';
 }
+function smoothPath(p) { if (p.length < 2) return ''; let d = 'M' + p[0][0] + ',' + p[0][1]; for (let i = 1; i < p.length; i++) { const mx = (p[i - 1][0] + p[i][0]) / 2; d += ' C' + mx + ',' + p[i - 1][1] + ' ' + mx + ',' + p[i][1] + ' ' + p[i][0] + ',' + p[i][1]; } return d; }
 function renderOver() {
-  const sc = latest(), ids = ['L1', 'L2', 'R1', 'R2', 'R3'], keys = CATS[cat];
+  const sc = shown(), keys = CATS[cat], q = sc ? sc.quality : null;
   $('empty').style.display = !sc && !loading ? 'block' : 'none';
   $('sub').innerHTML = sc ? fdate(sc.ts) + ' · ' + ftime(sc.ts) + '<br>Scan quality ' + sc.quality.score + '/100 · ' + scans.length + (scans.length === 1 ? ' scan' : ' scans') + ' stored' : (loading ? 'Loading face model…' : loadErr ? 'Face model failed to load' : 'Ready when you are');
-  ids.forEach((id, i) => { const el = $(id); if (sc) { metricCard(el, keys[i], sc); el.style.opacity = 1; } else { el.innerHTML = '<div class="lab">' + CATALOG[keys[i]].label + '</div><div class="val">–</div>'; el.style.opacity = .55; el.dataset.k = keys[i]; } });
-  // quality
-  const q = sc ? sc.quality : null;
-  $('L3').innerHTML = '<div class="lab">Scan quality</div><div class="hint" style="max-width:130px">' + (q ? (q.reasons.length ? 'To improve: ' + q.reasons.slice(0, 2).join(', ') : 'Clean scan. Numbers are reliable.') : 'Run a scan to see how clean it is') + '</div>' + ringSvg(q ? q.score : 0, q ? q.score : '–');
-  // config
-  const cfgRows = [['Source', sc && sc.source === 'upload' ? 'Photo' : 'Live camera'], ['Compared with', scans.length > 1 ? 'Your last ' + Math.min(3, scans.length - 1) + ' scans' : 'Nothing yet'], ['Scans stored', scans.length], ['Stored', 'On this Mac only']];
-  $('R4').innerHTML = '<div class="lab">Analysis setup</div><div class="rows">' + cfgRows.map(r => '<div>' + r[0] + '<b>' + r[1] + '</b></div>').join('') + '</div><button class="linkbtn" id="howacc">How accurate is this?</button>';
+  [['L1', 0], ['L2', 1], ['R1', 2], ['R3', 3]].forEach(([id, i]) => { const el = $(id); if (sc) { metricCard(el, keys[i], sc); el.style.opacity = 1; } else { el.innerHTML = '<div class="lab">' + CATALOG[keys[i]].label + '</div><div class="arr">' + ICO.arr + '</div><div class="val">–</div>'; el.style.opacity = .55; el.dataset.k = keys[i]; } });
+  // progress gauge (arc)
+  const chs = scans.length > 1 ? changes(scans) : [], net = chs.reduce((a, c) => a + (c.good === false ? -1 : 1), 0), pos = scans.length < 2 ? .5 : Math.max(.12, Math.min(.88, .5 + net * .12));
+  const R = 78, cx = 125, cy = 96, ang = Math.PI * (1 - pos), kx = cx + R * Math.cos(ang), ky = cy - R * Math.sin(ang);
+  const arc = (a0, a1) => { const x0 = cx + R * Math.cos(a0), y0 = cy - R * Math.sin(a0), x1 = cx + R * Math.cos(a1), y1 = cy - R * Math.sin(a1); return 'M' + x0.toFixed(1) + ',' + y0.toFixed(1) + ' A' + R + ',' + R + ' 0 0 1 ' + x1.toFixed(1) + ',' + y1.toFixed(1); };
+  const status = !sc ? 'Waiting for a scan' : scans.length < 2 ? 'Preliminary Result' : chs.length ? chs.length + (chs.length === 1 ? ' change' : ' changes') + ' detected' : 'Holding steady';
+  $('L3').innerHTML = '<div class="rowt">' + ICO.heart + 'Progress status</div><div class="menu3">···</div>' +
+    '<div class="stats"><div>Quality<b>' + (q ? q.score + '/100' : '–') + '</b></div></div><div class="stats stats2"><div>Scans<b>' + scans.length + '</b></div></div>' +
+    '<div id="gauge"><svg viewBox="0 0 250 100" width="250" height="100" style="position:absolute;left:-5px;top:-6px"><path d="' + arc(Math.PI * .93, Math.PI * .07) + '" stroke="rgba(255,255,255,.1)" stroke-width="2.5" fill="none" stroke-dasharray="1 5"/><path d="' + arc(Math.PI * .93, ang) + '" stroke="#fff" stroke-width="2.2" fill="none"/><circle cx="' + kx.toFixed(1) + '" cy="' + ky.toFixed(1) + '" r="5" fill="#9ad9c0" stroke="rgba(255,255,255,.4)"/></svg><div class="pill">' + status + '</div><span class="gl3" style="left:0">Behind</span><span class="gl3" style="left:50%;transform:translateX(-50%)">Steady</span><span class="gl3" style="right:0">Ahead</span></div>';
+  // trend card (selected metric over scans)
+  const mk = metric, mc = CATALOG[mk], pts = scans.map(s => flatten(s)[mk]).filter(v => v != null);
+  let wave = '';
+  if (pts.length) { const lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1, xy = pts.map((v, i) => [pts.length === 1 ? 111 : 8 + i * (206 / (pts.length - 1)), 50 - ((v - lo) / sp) * 36]); wave = '<svg class="wave" viewBox="0 0 222 62"><path d="' + (xy.length > 1 ? smoothPath(xy) : 'M0,50 L222,50') + '" fill="none"/>' + xy.map((p, i) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === xy.length - 1 ? 3.6 : 2.4) + '"/>').join('') + '</svg>'; }
+  const lastv = pts.length ? pts[pts.length - 1] : null, med = pts.length ? median(pts) : null;
+  $('R2').innerHTML = '<div class="rowt">' + ICO.pulse + mc.label + ' trend</div><div class="arr">' + ICO.arr + '</div>' + wave + '<div class="tri"><div>Latest<b>' + (lastv == null ? '–' : lastv.toFixed(mc.dec)) + '<small>' + mc.unit + '</small></b></div><div>Typical<b>' + (med == null ? '–' : med.toFixed(mc.dec)) + '<small>' + mc.unit + '</small></b></div><div>Scans<b>' + scans.length + '</b></div></div>';
+  $('R2').dataset.k = mk;
+  // configuration toggles
+  const tg = (id, label, on) => '<div class="tog ' + (on ? 'on' : '') + '" data-t="' + id + '">' + label + '<i></i></div>';
+  $('R4').innerHTML = '<div class="rowt">' + ICO.cfg + 'Analytic configuration</div><div class="menu3">···</div><div style="margin-top:12px">' + tg('mesh', 'Face mesh overlay', showMesh) + tg('thermal', 'Thermal imaging', showThermal) + tg('beam', 'Scan beam', showBeam) + '</div><button class="linkbtn" id="howacc">How accurate is this?</button>';
+  $('R4').querySelectorAll('.tog').forEach(t => t.onclick = () => { const k = t.dataset.t; if (k === 'mesh') showMesh = !showMesh; else if (k === 'beam') showBeam = !showBeam; else { showThermal = !showThermal; } $('tglmesh').classList.toggle('on', showMesh); renderOver(); });
   $('howacc').onclick = showInfo;
-  // bottom
-  const chs = scans.length > 1 ? changes(scans) : [];
-  $('B1').innerHTML = '<div class="lab">Since your recent scans</div>' + (scans.length < 2 ? '<div class="hint" style="max-width:200px;bottom:12px">Scan again to start comparing.</div>' : chs.length ? '<div class="hint" style="max-width:210px;bottom:12px;color:rgba(232,255,246,.8)">' + chs.slice(0, 2).map(c => changeText(c).arrow + ' ' + c.label).join('<br>') + '</div>' : '<div class="hint" style="max-width:210px;bottom:12px">Everything is within normal scan-to-scan wobble.</div>');
+  // ruler (symmetry)
+  const sym = sc ? sc.shape.symmetry : null, ticks = 44, at = sym == null ? -1 : Math.round(((Math.max(70, Math.min(100, sym)) - 70) / 30) * (ticks - 1));
+  let tk = ''; for (let i = 0; i < ticks; i++) { const d = Math.abs(i - at), h = i === at ? 28 : d < 4 ? 20 : i % 5 === 0 ? 14 : 9; tk += '<line x1="' + (i * 5.2 + 2) + '" x2="' + (i * 5.2 + 2) + '" y1="30" y2="' + (30 - h) + '" stroke="' + (d < 4 ? '#fff' : 'rgba(255,255,255,.28)') + '" stroke-width="' + (i === at ? 2 : 1.2) + '"/>'; }
+  $('B1').innerHTML = '<div class="rowt">' + ICO.face + 'Symmetry</div><div class="menu3">···</div><svg class="ruler" viewBox="0 0 230 30">' + tk + '</svg><div class="big">' + (sym == null ? '–' : Math.round(sym)) + '<small>%</small></div>';
   const fs = sc ? faceShape(sc.shape) : null;
-  $('B2').innerHTML = '<div class="lab">Face shape</div><div class="val" style="font-size:22px;bottom:14px;left:16px;right:auto">' + (fs ? fs.name : '–') + '</div>';
-  $('B3').innerHTML = '<div class="lab">Symmetry</div>' + ringSvg(sc ? sc.shape.symmetry : 0, sc ? Math.round(sc.shape.symmetry) : '–');
-  $('B3').querySelector('.ring').style.cssText = 'right:auto;left:16px;width:54px;height:54px;bottom:10px';
+  $('B2').innerHTML = '<div class="lab">Face shape</div><div style="font-size:19px;font-weight:400;margin-top:14px;letter-spacing:-.3px">' + (fs ? fs.name : '–') + '</div><div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>';
+  const qs = q ? q.score : 0;
+  $('B3').innerHTML = '<div class="big">' + (q ? qs : '–') + '</div><div class="cap">quality</div><svg class="radar" viewBox="0 0 70 70"><circle class="c" cx="35" cy="35" r="32"/><circle class="c" cx="35" cy="35" r="22"/><circle class="c" cx="35" cy="35" r="12"/><g class="sweep"><path d="M35,35 L35,3 A32,32 0 0 1 61,16 Z" fill="rgba(70,224,166,.18)"/><line x1="35" y1="35" x2="35" y2="3" stroke="#8cf5cb" stroke-width="1"/></g><circle cx="48" cy="22" r="2.2" fill="#fff"/><circle cx="26" cy="42" r="1.6" fill="#fff"/></svg>';
+  $('faceLab').innerHTML = sc ? (CATALOG[keys[4]].label + '<small>' + flatten(sc)[keys[4]].toFixed(CATALOG[keys[4]].dec) + CATALOG[keys[4]].unit + ' · typical ' + typical(keys[4]) + '</small>') : '';
+  // scrubber
+  const tr = $('strack'), n = scans.length; tr.innerHTML = '';
+  scans.forEach((s, i) => { const d = document.createElement('i'); d.style.left = (n === 1 ? 50 : i / (n - 1) * 100) + '%'; if (shown() === s) d.className = 'on'; d.title = fdate(s.ts); d.onclick = () => { sel = i; renderOver(); }; tr.appendChild(d); });
+  $('sdate').textContent = sc ? fdate(sc.ts) : ''; $('scrub').style.opacity = n ? 1 : 0;
   document.querySelectorAll('.slot').forEach(el => el.onclick = () => { if (el.dataset.k) { metric = el.dataset.k; setView('time'); } });
-  activeAnch = ids.map(id => ({ lm: ANCH[id].lm, x: ANCH[id].x, y: ANCH[id].y }));
+  $('R2').onclick = () => { metric = $('R2').dataset.k; setView('time'); }; $('R2').style.cursor = 'pointer';
+  activeAnch = [['L1', ANCH.L1], ['L2', ANCH.L2], ['R1', ANCH.R1], ['R3', ANCH.R3], ['LAB', ANCH.LAB]].map(([, a]) => a);
   prepareLayer();
 }
+const typical = k => { const v = scans.map(s => flatten(s)[k]).filter(x => x != null); return v.length ? median(v).toFixed(CATALOG[k].dec) : '–'; };
+$('splay').onclick = () => { if (playT) { clearInterval(playT); playT = null; return; } if (scans.length < 2) return; sel = 0; renderOver(); playT = setInterval(() => { sel = (sel == null ? 0 : sel + 1); if (sel >= scans.length) { clearInterval(playT); playT = null; sel = null; } renderOver(); }, 1300); };
+$('srch').onclick = () => openChat(true);
 
+let layerKey = '';
 async function prepareLayer() {
-  const sc = latest(); curLayer = null; if (!sc) return;
-  const im = await img(sc.id); if (!im || latest() !== sc) return;
+  const sc = shown(); if (!sc) { curLayer = null; return; }
+  const key = sc.id + (showThermal ? 't' : 'p'); if (key === layerKey && curLayer) return;
+  const im = await img(sc.id); if (!im || shown() !== sc) return;
   const lm = lmCache[sc.id] || (lmCache[sc.id] = toLm(sc.landmarks));
-  const fr = frame(lm, sc.w, sc.h, W, H, 600, 335, 400, false);
+  const fr = frame(lm, sc.w, sc.h, W, H, 600, 318, 410, false);
   const g = layer.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-  drawFace(g, im, sc.w, sc.h, lm, fr, { fast: false });
-  curLayer = { sc, lm, fr }; fadeT = performance.now();
+  drawFace(g, im, sc.w, sc.h, lm, fr, { fast: false, thermal: showThermal });
+  curLayer = { sc, lm, fr }; layerKey = key; fadeT = performance.now();
 }
 
 /* ---------- main draw loop ---------- */
@@ -128,8 +159,8 @@ function loop(now) {
     if (curLayer) {
       const a = Math.min(1, (now - fadeT) / 900);
       ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0, W, H); ctx.globalAlpha = 1;
-      drawOverlay(ctx, curLayer.lm, curLayer.fr, { t, srcW: curLayer.sc.w, srcH: curLayer.sc.h, anchors: a > .6 ? activeAnch : null, beam: true, meshA: showMesh ? .13 : 0 });
-      const p = Math.min(100, Math.round(((now - fadeT) / 2200) * 100)), el = $('scanpct'); el.textContent = p < 100 ? 'Analyzing ' + p + '%' : 'Scan complete'; el.style.opacity = (now - fadeT) < 4200 ? 1 : 0;
+      drawOverlay(ctx, curLayer.lm, curLayer.fr, { t, srcW: curLayer.sc.w, srcH: curLayer.sc.h, anchors: a > .6 ? activeAnch : null, beam: showBeam, meshA: showMesh ? .13 : 0, mesh: showMesh });
+      const p = Math.min(100, Math.round(((now - fadeT) / 2200) * 100)), el = $('scanpct'); el.textContent = p < 100 ? 'Analyzing ' + p + '%' : 'Scan complete'; el.style.opacity = (now - fadeT) < 4200 ? 1 : 0; $('faceLab').style.opacity = a > .8 ? 1 : 0;
     } else drawIdle(ctx, W, H, t);
   } else if (view === 'scan') drawScan(t, now);
   requestAnimationFrame(loop);
@@ -225,7 +256,7 @@ async function finalize(c, g, lm, f, source) {
   const quality = scanQuality({ pose: f.pose, expr: f.expr, light, faceFrac: f.faceFrac });
   const scan = { ts: Date.now(), w, h, source, landmarks: lm.map(p => [+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4)]), pose: f.pose, quality, shape: stripPriv(shape), skin: sk ? sk.out : {}, light };
   const id = await api.saveScan(scan, c.toDataURL('image/jpeg', .88));
-  imgs = {}; lmCache = {}; await refresh(true); return id;
+  imgs = {}; lmCache = {}; sel = null; layerKey = ''; await refresh(true); return id;
 }
 const stripPriv = o => { const r = {}; for (const k in o) if (!k.startsWith('_')) r[k] = o[k]; return r; };
 
@@ -252,7 +283,7 @@ async function renderTime() {
     const d = document.createElement('div'); d.className = 'ti';
     d.innerHTML = '<img alt=""><div><b>' + fdate(s.ts) + '</b><span>' + ftime(s.ts) + ' · quality ' + s.quality.score + '</span><div class="ab"><button data-r="A" class="' + (A === s.id ? 'on' : '') + '">Before</button><button data-r="B" class="' + (B === s.id ? 'on' : '') + '">After</button><button data-r="D">Delete</button></div></div>';
     list.appendChild(d); img(s.id).then(im => { if (im) d.querySelector('img').src = im.src; });
-    d.querySelectorAll('button').forEach(b => b.onclick = async e => { e.stopPropagation(); const r = b.dataset.r; if (r === 'A') A = s.id; else if (r === 'B') B = s.id; else { showSheet('<h2>Delete this scan?</h2><p>The photo and its measurements are removed from this Mac. This cannot be undone.</p><button class="btn danger" id="yes">Delete</button><button class="btn" id="no">Keep</button>'); $('no').onclick = hideSheet; $('yes').onclick = async () => { await api.deleteScan(s.id); hideSheet(); imgs = {}; lmCache = {}; await refresh(true); }; return; } renderTime(); });
+    d.querySelectorAll('button').forEach(b => b.onclick = async e => { e.stopPropagation(); const r = b.dataset.r; if (r === 'A') A = s.id; else if (r === 'B') B = s.id; else { showSheet('<h2>Delete this scan?</h2><p>The photo and its measurements are removed from this Mac. This cannot be undone.</p><button class="btn danger" id="yes">Delete</button><button class="btn" id="no">Keep</button>'); $('no').onclick = hideSheet; $('yes').onclick = async () => { await api.deleteScan(s.id); hideSheet(); imgs = {}; lmCache = {}; sel = null; layerKey = ''; await refresh(true); }; return; } renderTime(); });
   });
   // metric pills + chart
   $('mpills').innerHTML = Object.keys(CATALOG).map(k => '<button data-k="' + k + '" class="' + (k === metric ? 'on' : '') + '">' + CATALOG[k].label + '</button>').join('');
@@ -299,25 +330,30 @@ function hideSheet() { $('modal').hidden = true; }
 $('modal').onclick = e => { if (e.target.id === 'modal') hideSheet(); };
 function showInfo() { showSheet('<h2>How accurate is this?</h2><p><b>Be realistic about what it can see.</b> Facet reads 478 points on your face from a flat camera. Lighting, angle and expression move the numbers more than your face actually changes, so Facet only calls something a change when it is bigger than normal scan-to-scan wobble.</p><p><b>Bone structure</b> does not change noticeably week to week in adults. What you can really track and improve: skin, under-eye area, brows, facial hair, hair, posture, and body composition (which changes how jaw and cheeks show).</p><p><b>For clean comparisons:</b> same spot, same light (a window in front of you), same time of day, relaxed face.</p><p><b>There is deliberately no looks score.</b> Rating a face with a number is not meaningful, and it is easy for it to feel worse than it is.</p><button class="btn" id="closesheet">Got it</button>'); $('closesheet').onclick = hideSheet; }
 $('tglinfo').onclick = showInfo;
-$('gear').onclick = () => { showSheet('<h2>Privacy & data</h2><p>Your photos and measurements are stored only in this app\'s folder on this Mac. Nothing is uploaded. The camera turns off the moment a scan ends.</p><p>' + scans.length + ' scan' + (scans.length === 1 ? '' : 's') + ' stored.</p><p><b>Optional: smarter chat with Claude.</b> Paste your own Anthropic API key and the chat answers with Claude, sending only your measurement numbers and your question, never photos. The key is stored encrypted on this Mac. ' + (hasKey ? 'A key is saved.' : 'No key saved, so chat runs privately on this Mac.') + '</p><input id="keyin" type="password" placeholder="sk-ant-…"><button class="btn" id="savekey">' + (hasKey ? 'Replace key' : 'Save key') + '</button>' + (hasKey ? '<button class="btn" id="clearkey">Remove key</button>' : '') + '<br><button class="btn danger" id="wipe">Delete all my data</button><button class="btn" id="closesheet">Close</button>'); $('closesheet').onclick = hideSheet; $('savekey').onclick = async () => { const ok = await api.aiSetKey($('keyin').value); await refreshKey(); showSheet('<h2>' + (ok ? 'Key saved' : 'Not saved') + '</h2><p>' + (ok ? 'Chat now uses Claude. Only measurement numbers and your questions are sent.' : 'Enter a key first (and encryption must be available on this Mac).') + '</p><button class="btn" id="closesheet">OK</button>'); $('closesheet').onclick = hideSheet; }; if ($('clearkey')) $('clearkey').onclick = async () => { await api.aiSetKey(''); await refreshKey(); hideSheet(); }; $('wipe').onclick = () => { showSheet('<h2>Delete everything?</h2><p>All scans, photos and measurements will be removed from this Mac. This cannot be undone.</p><button class="btn danger" id="yes">Yes, delete all</button><button class="btn" id="no">Cancel</button>'); $('no').onclick = hideSheet; $('yes').onclick = async () => { await api.wipe(); hideSheet(); imgs = {}; lmCache = {}; await refresh(true); }; }; };
+$('gear').onclick = () => { showSheet('<h2>Privacy & data</h2><p>Your photos and measurements are stored only in this app\'s folder on this Mac. Nothing is uploaded. The camera turns off the moment a scan ends.</p><p>' + scans.length + ' scan' + (scans.length === 1 ? '' : 's') + ' stored.</p><p><b>Optional: web research.</b> Paste your own Anthropic API key and Ask Facet searches the live web (reputable sites first, TikTok and Reddit flagged as anecdotal) for looksmaxxing and grooming guides. It sends only your question and measurement numbers, never photos or your name. The key is stored encrypted on this Mac. ' + (hasKey ? 'A key is saved.' : 'No key saved, so chat runs privately on this Mac.') + '</p><input id="keyin" type="password" placeholder="sk-ant-…"><button class="btn" id="savekey">' + (hasKey ? 'Replace key' : 'Save key') + '</button>' + (hasKey ? '<button class="btn" id="clearkey">Remove key</button>' : '') + '<br><button class="btn danger" id="wipe">Delete all my data</button><button class="btn" id="closesheet">Close</button>'); $('closesheet').onclick = hideSheet; $('savekey').onclick = async () => { const ok = await api.aiSetKey($('keyin').value); await refreshKey(); showSheet('<h2>' + (ok ? 'Key saved' : 'Not saved') + '</h2><p>' + (ok ? 'Ask Facet now researches the web with Claude. Only your questions and measurement numbers are sent.' : 'Enter a key first (and encryption must be available on this Mac).') + '</p><button class="btn" id="closesheet">OK</button>'); $('closesheet').onclick = hideSheet; }; if ($('clearkey')) $('clearkey').onclick = async () => { await api.aiSetKey(''); await refreshKey(); hideSheet(); }; $('wipe').onclick = () => { showSheet('<h2>Delete everything?</h2><p>All scans, photos and measurements will be removed from this Mac. This cannot be undone.</p><button class="btn danger" id="yes">Yes, delete all</button><button class="btn" id="no">Cancel</button>'); $('no').onclick = hideSheet; $('yes').onclick = async () => { await api.wipe(); hideSheet(); imgs = {}; lmCache = {}; sel = null; layerKey = ''; await refresh(true); }; }; };
 
 /* ---------- chat ---------- */
-let chatHist = [], hasKey = false, chatBusy = false;
-const CHIPS = ['What\'s my eye shape?', 'Do I have hunter eyes?', 'Are my cheekbones prominent?', 'How\'s my jawline?', 'What should I work on?', 'What stands out about me?'];
-function addMsg(role, html) { const d = document.createElement('div'); d.className = 'm ' + (role === 'user' ? 'u' : 'a'); if (role === 'user') d.textContent = html; else d.innerHTML = html; $('msgs').appendChild(d); $('msgs').scrollTop = 1e9; return d; }
-function chatMode() { $('chatmode').textContent = hasKey ? 'Claude · sends numbers, never photos' : 'Private · on this Mac'; }
-function openChat(on) { const c = $('chat'); const v = on == null ? !c.classList.contains('on') : on; c.classList.toggle('on', v); $('tglchat').classList.toggle('on', v); if (v) { setTimeout(() => $('cin').focus(), 300); if (!$('msgs').children.length) addMsg('assistant', scans.length ? 'Hey. Ask me about your <b>eye shape</b>, <b>cheekbones</b>, <b>jaw</b>, <b>face shape</b>, <b>brows</b> or <b>skin</b>, based on your latest scans.' : 'Hey. Run a scan first, then I can tell you your eye shape, cheekbone prominence, jaw and more.'); } }
+let chatHist = [], hasKey = false, chatBusy = false, chatCtx = {}, noted = false;
+const CHIPS = ['How can I make my eyes read sharper?', 'What\'s my eye shape?', 'Do I have hunter eyes?', 'Are my cheekbones prominent?', 'How do I sharpen my jawline?', 'What\'s true about TikTok looksmaxxing tips?', 'Skin routine that works', 'What should I work on?'];
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function addMsg(role, html, cls) { const d = document.createElement('div'); d.className = 'm ' + (role === 'user' ? 'u' : 'a') + (cls ? ' ' + cls : ''); if (role === 'user') d.textContent = html; else d.innerHTML = html; $('msgs').appendChild(d); $('msgs').scrollTop = 1e9; return d; }
+function chatMode() { $('chatmode').textContent = hasKey ? 'Web research on · numbers only, never photos' : 'Private · built-in guides'; }
+function openChat(on) { const c = $('chat'); const v = on == null ? !c.classList.contains('on') : on; c.classList.toggle('on', v); $('tglchat').classList.toggle('on', v); if (v) { setTimeout(() => $('cin').focus(), 300); if (!$('msgs').children.length) addMsg('assistant', scans.length ? 'Hey. Ask me about your <b>eye shape</b>, <b>cheekbones</b>, <b>jaw</b>, <b>skin</b> or <b>brows</b>, and ask <b>how to improve</b> any of them, for example "how can I make my eyes read sharper?"' : 'Hey. I can already answer <b>how-to</b> questions (eyes, jaw, cheekbones, skin, hair, brows, posture). Run a scan and I can also tell you your eye shape, cheekbone prominence and more from your own measurements.'); } }
 $('tglchat').onclick = () => openChat(); $('chatx').onclick = () => openChat(false);
 $('chips').innerHTML = CHIPS.map(c => '<button type="button">' + c + '</button>').join('');
 $('chips').querySelectorAll('button').forEach(b => b.onclick = () => ask(b.textContent));
 $('cform').onsubmit = e => { e.preventDefault(); const v = $('cin').value.trim(); if (v) { $('cin').value = ''; ask(v); } };
+function webSheet() { $('gear').click(); }
 async function ask(q) {
   if (chatBusy) return; chatBusy = true; addMsg('user', q); chatHist.push({ role: 'user', content: q });
-  const wait = addMsg('assistant', '…');
-  let out = null;
-  if (hasKey && scans.length) { const r = await api.aiAsk(chatHist, aiContext(scans)); if (r && r.text) out = r.text.replace(/</g, '&lt;'); else if (r && r.error) { wait.innerHTML = '<i>Claude is unavailable (' + String(r.error).replace(/</g, '&lt;') + '). Answering privately instead.</i><br><br>'; } }
-  if (out == null) { const base = answer(q, scans); wait.innerHTML = (wait.innerHTML === '…' ? '' : wait.innerHTML) + base; chatHist.push({ role: 'assistant', content: base.replace(/<[^>]+>/g, '') }); }
-  else { wait.innerHTML = out.replace(/\n/g, '<br>'); chatHist.push({ role: 'assistant', content: out }); }
+  const wait = addMsg('assistant', '…'); let done = false;
+  if (hasKey) {
+    wait.textContent = 'Researching…';
+    const r = await api.aiAsk(chatHist, scans.length ? aiContext(scans) : '{}');
+    if (r && r.text) { const t = esc(r.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(Proven|Likely|Anecdotal)\]/g, (m, w) => '<span class="tag ' + (w === 'Proven' ? 's' : w === 'Likely' ? 'm2' : 'a2') + '">' + w + '</span>').replace(/\n/g, '<br>'); wait.innerHTML = t + (r.sources && r.sources.length ? '<span class="src">Web sources: ' + r.sources.map(esc).join(' · ') + '</span>' : (r.web === false ? '<span class="src">Web search was not available on this key, so this is Claude without live research.</span>' : '')); chatHist.push({ role: 'assistant', content: r.text }); done = true; }
+    else wait.innerHTML = '<i>Claude is unavailable (' + esc(r && r.error || 'unknown') + '). Using the built-in guides instead.</i><br><br>';
+  }
+  if (!done) { const base = answer(q, scans, chatCtx); wait.innerHTML = (wait.textContent === '…' ? '' : wait.innerHTML) + base; chatHist.push({ role: 'assistant', content: base.replace(/<[^>]+>/g, '') }); if (!hasKey && !noted && /class="tag/.test(base)) { noted = true; const n = addMsg('assistant', SOURCE_NOTE + '<br><button type="button" class="linkbtn" id="webon">Turn on web research</button>', 'note'); n.querySelector('#webon').onclick = webSheet; } }
   $('msgs').scrollTop = 1e9; chatBusy = false;
 }
 async function refreshKey() { hasKey = api.aiHasKey ? await api.aiHasKey() : false; chatMode(); }

@@ -1,6 +1,7 @@
 // "Looks profile": turns measurements into feature labels (eye shape, cheekbones, jaw...) and answers questions about them.
 import { median, faceShape, fmt, CATALOG } from './metrics.js';
 import { flatten, changes, insights } from './coach.js';
+import { detectTopic, wantsHowTo, guideAnswer } from './knowledge.js';
 
 export function agg(scans) {
   const last = scans.slice(-3).map(flatten), out = {};
@@ -39,15 +40,19 @@ export function eyeText(P) {
   return kind + '.\n• Canthal tilt ' + f1(e.tilt) + '° (' + e.tiltName + ')\n• Eye openness ' + e.open.toFixed(2) + ', brow-to-eye distance ' + e.brow.toFixed(2) + ' (lower means more hooded)\n• Spacing: ' + e.set + ' (' + e.spacing.toFixed(2) + ')';
 }
 
-const GUARD = /bone ?smash|mewing|jaw ?(implant|surgery)|surger|filler|botox|steroid|hormone|testosterone|trt|minoxidil|finasteride|rhinoplasty|chin ?implant|chemical|dermaroll/i;
+const GUARD = /bone ?smash|jaw ?(implant|surgery)|surger|filler|botox|steroid|hormone|testosterone|\btrt\b|rhinoplasty|chin ?implant|chemical peel|dermaroll|peptide|needling|\bsarm/i;
 const has = (q, ...w) => w.some(x => q.includes(x));
 
-export function answer(q, scans) {
+export function answer(q, scans, ctx = {}) {
   const t = q.toLowerCase().trim();
+  const topic = detectTopic(t), how = wantsHowTo(t);
+  if (!GUARD.test(t) && topic && (how || topic === 'trends' || topic === 'mew')) { ctx.topic = topic; return guideAnswer(topic, scans.length ? describe(scans) : null); }
+  if (!GUARD.test(t) && !topic && how && ctx.topic && /\b(them|it|those|that|this|these)\b|sharper|better|more|bigger|stronger/.test(t)) return guideAnswer(ctx.topic, scans.length ? describe(scans) : null);
+  if (topic) ctx.topic = topic;
   if (!scans.length) return 'Run a scan first and I can describe your features: eye shape, cheekbones, jaw and more. Tap <b>Start scan</b>.';
   const P = describe(scans), sc = scans[scans.length - 1], lowq = sc.quality.score < 60;
   const caveat = lowq ? '\n\n(Your latest scan quality is ' + sc.quality.score + '/100, so treat this as a rough read and rescan in better light.)' : '';
-  if (GUARD.test(t)) return 'I won\'t push anything risky. Quick honest take:\n• <b>Bone smashing</b> and DIY jaw tricks can cause real, permanent injury.\n• <b>Mewing</b> has no solid evidence for changing adult bone structure.\n• Surgery, fillers, hormones and prescription treatments are medical decisions: a dermatologist, orthodontist or qualified surgeon can tell you what is safe for you.\n\nWhat reliably changes how your face reads: body fat level, skin, sleep, brows, hair, facial hair shape, posture, and good lighting. Want a plan for those?';
+  if (GUARD.test(t)) return 'I won\'t push anything risky. Quick honest take:\n• <b>Bone smashing</b> and DIY jaw tricks can cause real, permanent injury.\n• <b>Fillers, peptides, needling and hormones</b> are medical decisions with real risks.\n• Surgery, fillers, hormones and prescription treatments are medical decisions: a dermatologist, orthodontist or qualified surgeon can tell you what is safe for you.\n\nWhat reliably changes how your face reads: body fat level, skin, sleep, brows, hair, facial hair shape, posture, and good lighting. Ask me "how do I make my eyes read sharper?" or "jawline tips" and I will give you a guide.';
   if (has(t, 'rate', 'score', 'attractive', 'ugly', 'handsome', 'good looking', 'out of 10', '/10', 'pretty')) return 'I do not give looks scores. A number says little and is easy to take the wrong way. What I can do is tell you what stands out about your features and what you can actually improve. Ask "what are my best features?" or "what should I work on?"';
   if (has(t, 'hunter', 'almond', 'eye shape', 'eyes', 'eye ', 'canthal', 'tilt', 'hooded')) {
     let s = eyeText(P) + '\n\n';
@@ -75,7 +80,7 @@ export function answer(q, scans) {
     const todo = insights(scans).filter(i => i.tone === 'watch' || i.tone === 'warn').slice(0, 3);
     return '<b>Highest-impact, safe things to work on:</b>\n' + (todo.length ? todo.map(i => '• ' + i.title + ': ' + i.body.split('. ')[0] + '.').join('\n') + '\n' : '') + '• Sleep 7–9h and stay near a healthy body-fat level (biggest effect on jaw and cheek definition)\n• Daily SPF and a simple skincare routine\n• Brow shape, a haircut that fits a ' + P.face.name.toLowerCase() + ' face, and a clean beard line or shave\n• Posture and good lighting in photos\nSee the Coach tab for the full list.' + caveat;
   }
-  return 'I can tell you about your <b>eye shape</b> (almond, hooded, hunter), <b>cheekbones</b>, <b>jaw and chin</b>, <b>nose</b>, <b>face shape</b>, <b>brows</b>, <b>skin</b>, and <b>changes since your last scan</b>. Try one of the buttons below, or ask, for example, "Do I have hunter eyes?"';
+  return 'I can tell you about your <b>eye shape</b> (almond, hooded, hunter), <b>cheekbones</b>, <b>jaw and chin</b>, <b>nose</b>, <b>face shape</b>, <b>brows</b>, <b>skin</b>, and <b>changes since your last scan</b>. You can also ask <b>how to improve</b> any of it, for example "how can I make my eyes sharper?", "how do I get clearer skin?" or "what is true about mewing and TikTok jaw tricks?".';
 }
 
 // compact numbers-only profile for the optional Claude mode (never includes photos)
