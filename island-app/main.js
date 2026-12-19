@@ -118,8 +118,30 @@ ipcMain.on('island-media', (e, cmd) => {
   execFile('osascript', ['-e', `tell application "${curMedia.app}" to ${verb}`], () => setTimeout(pollMedia, 250));
 });
 
+/* ---- weather: Open-Meteo (no key). Location comes from your IP once, then is saved in ~/.island-loc.json (edit it to change city) ---- */
+const LOC_F = path.join(os.homedir(), '.island-loc.json');
+let lastWx = null;
+async function getLoc() {
+  try { const d = JSON.parse(fs.readFileSync(LOC_F, 'utf8')); if (isFinite(d.lat) && isFinite(d.lon)) return d; } catch (e) {}
+  const r = await (await fetch('https://ipwho.is/')).json();
+  if (!r || r.success === false || !isFinite(r.latitude)) throw new Error('no location');
+  const d = { lat: r.latitude, lon: r.longitude, city: r.city || '' };
+  try { fs.writeFileSync(LOC_F, JSON.stringify(d)); } catch (e) {}
+  return d;
+}
+async function pollWeather() {
+  try {
+    const loc = await getLoc();
+    const f = /^en-US/i.test(app.getLocale()) ? 'fahrenheit' : 'celsius';
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${f}&timezone=auto&forecast_days=1`;
+    const j = await (await fetch(u)).json();
+    lastWx = { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, day: !!j.current.is_day, hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]), city: loc.city || '' };
+    if (win && !win.isDestroyed()) win.webContents.send('weather', lastWx);
+  } catch (e) {}
+}
+
 function create() {
-  const W = 460, H = 290;
+  const W = 460, H = 350;
   const d = screen.getPrimaryDisplay();
   win = new BrowserWindow({
     width: W, height: H,
@@ -138,8 +160,9 @@ function create() {
     const p = screen.getCursorScreenPoint(), b = win.getBounds();
     win.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y });
   }, 80);
-  win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); });
+  win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); if (lastWx) win.webContents.send('weather', lastWx); });
   setInterval(pollBattery, 1000);
+  setInterval(pollWeather, 15 * 60 * 1000); pollWeather();
   setInterval(pollMedia, 2000); pollMedia(); setInterval(emitMedia, 60);
   fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
   setInterval(() => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); }, 30000);   // lets stale states expire

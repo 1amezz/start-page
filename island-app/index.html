@@ -59,13 +59,17 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 .mus .t{display:flex;flex-direction:column;gap:3px;min-width:0}
 .mus .mt{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mus .ma{font-size:11px;color:rgba(255,255,255,.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wx{padding:8px 14px}
+.wx .t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.wx .mt{overflow:hidden;white-space:nowrap}
+.wx .ma{font-size:11px;color:rgba(255,255,255,.5)}
 .ctl{display:flex;justify-content:center;gap:14px}
 .ctl .btn{width:36px;height:36px}
 .done{justify-content:center;gap:10px;color:var(--g);font-size:15px}
 </style></head>
 <body><div id="wrap"><div id="pill">
 
-  <div class="v clock c" id="vClock"><span id="clockT">10:00</span></div>
+  <div class="v clock c" id="vClock"><span id="clockT">10:00</span><span id="clockW" style="margin-left:10px;opacity:.9"></span></div>
 
   <div class="v c" id="vTimer"><svg class="ring" viewBox="0 0 20 20"><circle class="bg" cx="10" cy="10" r="8"/><circle class="fg" id="ringFg" cx="10" cy="10" r="8" stroke-dasharray="50.27" stroke-dashoffset="0"/></svg><span class="mid num" id="timerT">25:00</span></div>
 
@@ -91,6 +95,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
       <div class="ctl"><button class="btn" id="pPrev" title="Previous"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
       <button class="btn go" id="pPP" title="Play / pause"><svg id="pPPI" width="15" height="15" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button>
       <button class="btn" id="pNext" title="Next"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z"/></svg></button></div></div>
+    <div class="stat wx" id="pWx" style="display:none"><span id="wxI" style="font-size:28px;line-height:1">☀️</span><div class="t" style="flex:1"><span class="mt" id="wxT" style="font-size:20px;font-weight:700">72°</span><span class="ma" id="wxS">Sunny</span></div><span class="ma" id="wxHL" style="text-align:right;line-height:1.5">H 78°<br>L 61°</span></div>
     <div class="stat" id="pClaude" style="display:none"><img class="orb" style="width:18px;height:18px" src="orb.webp" alt=""><span class="t" id="pClaudeT">Working…</span><button class="stop" id="pStop">Stop</button></div>
   </div>
 </div></div>
@@ -102,7 +107,7 @@ var VIEW = { clock: 'vClock', timer: 'vTimer', work: 'vWork', needs: 'vNeeds', c
 
 /* ---- state ---- */
 var T = { total: 1500, left: 1500, running: false, endAt: 0, finished: false };
-var media = null, batt = null, claude = { s: 'idle', t: '' };
+var wx = null, media = null, batt = null, claude = { s: 'idle', t: '' };
 var panelOpen = false, alertMode = null, alertUntil = 0, collapseT = null;
 
 function fmt(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60); return ('0' + m).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -185,10 +190,16 @@ function render() {
     $('musT').textContent = media.title || 'Playing';
     $('pPPI').innerHTML = media.state === 'playing' ? '<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
   }
-  var key = mode + (mode === 'panel' && hasM ? '+m' : '');
+  var hasW = !!wx;
+  $('pWx').style.display = hasW ? 'flex' : 'none';
+  if (hasW) {
+    var wc = wxInfo(wx.code, wx.day); $('wxI').textContent = wc[0]; $('wxT').textContent = wx.temp + '°'; $('wxS').textContent = wc[1] + (wx.city ? ' · ' + wx.city : ''); $('wxHL').innerHTML = 'H ' + wx.hi + '°<br>L ' + wx.lo + '°';
+    $('clockW').textContent = wc[0] + ' ' + wx.temp + '°';
+  } else $('clockW').textContent = '';
+  var key = mode + (mode === 'panel' ? (hasM ? '+m' : '') + (hasW ? '+w' : '') : (mode === 'clock' && hasW ? '+w' : ''));
   if (key !== shown) {
     shown = key;
-    var s = SIZES[mode].slice(); if (mode === 'panel' && hasM) s[1] += 100; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
+    var s = SIZES[mode].slice(); if (mode === 'panel') s[1] += (hasM ? 100 : 0) + (hasW ? 64 : 0); if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
     for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
   }
 }
@@ -230,6 +241,22 @@ function tint(url) {
   };
   im.src = url;
 }
+
+/* ---- weather ---- */
+function wxInfo(c, day) {
+  if (c === 0) return day ? ['☀️', 'Clear'] : ['🌙', 'Clear'];
+  if (c <= 2) return day ? ['🌤️', 'Partly cloudy'] : ['☁️', 'Partly cloudy'];
+  if (c === 3) return ['☁️', 'Cloudy'];
+  if (c === 45 || c === 48) return ['🌫️', 'Fog'];
+  if (c >= 51 && c <= 57) return ['🌦️', 'Drizzle'];
+  if (c >= 61 && c <= 67) return ['🌧️', 'Rain'];
+  if (c >= 71 && c <= 77) return ['❄️', 'Snow'];
+  if (c >= 80 && c <= 82) return ['🌧️', 'Showers'];
+  if (c === 85 || c === 86) return ['🌨️', 'Snow showers'];
+  if (c >= 95) return ['⛈️', 'Thunderstorm'];
+  return ['🌡️', 'Weather'];
+}
+window.island.on('weather', function (w) { wx = w; render(); });
 
 /* ---- now playing ---- */
 ['pPrev:prev', 'pPP:playpause', 'pNext:next'].forEach(function (x) {
@@ -282,5 +309,5 @@ window.island.on('claude', function (c) {
   render();
 });
 setInterval(tick, 500); render();
-window.__island = {setMedia: function (m) { media = m; render(); },  setBatt: function (b) { batt = b; render(); }, setClaude: function (c) { claude = c; render(); }, setPanel: function (v) { panelOpen = v; render(); }, flash: flash, T: T };
+window.__island = {setWx: function (w) { wx = w; render(); }, setMedia: function (m) { media = m; render(); },  setBatt: function (b) { batt = b; render(); }, setClaude: function (c) { claude = c; render(); }, setPanel: function (v) { panelOpen = v; render(); }, flash: flash, T: T };
 </script></body></html>
