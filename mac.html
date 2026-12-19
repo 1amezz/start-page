@@ -420,6 +420,11 @@ body[data-lk-tabs=segment].native .tabstrip .tab.on{height:36px;background:linea
 body[data-lk-tabs=segment].native .tabstrip .tab.pin{flex:0 0 44px;min-width:44px;padding:0}
 body.native.hastabs.fill .stage,body.native.fill .stage{margin-top:200px;height:calc(100vh - 200px)}
 body.native.fill.inview .stage,body.native.hastabs.fill.inview .stage{margin-top:110px;height:calc(100vh - 110px)}
+
+/* green dot under the open tab (like v.3) */
+body.native .tabstrip .tab.on{color:#c9ffd6!important}
+body.native .tabstrip .tab.on::after{display:block!important;content:"";position:absolute;left:50%;bottom:3px;top:auto;right:auto;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#46e063;box-shadow:0 0 8px #46e063,0 0 18px rgba(70,224,99,.8);animation:none}
+body[data-lk-tabs=segment].native .tabstrip .tab.on{padding-bottom:6px}
 </style>
 </head>
 <body>
