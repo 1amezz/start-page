@@ -18,7 +18,7 @@ const DEF = {
   tiles: ['claude', 'messages', 'facetime', 'appstore'],
   pills: ['start', 'finder', 'settings', 'apps']
 };
-let cfg = DEF;
+let cfg = Object.assign({}, DEF, { scale: 0.85 });
 try { cfg = Object.assign({}, DEF, JSON.parse(fs.readFileSync(CFG, 'utf8'))); } catch (e) { try { fs.writeFileSync(CFG, JSON.stringify(DEF, null, 2)); } catch (e2) {} }
 
 const APPS = {
@@ -156,7 +156,7 @@ ipcMain.on('h-mock-add', async () => {
 
 async function createWin() {
   win = new BrowserWindow({
-    width: 1060, height: 742, show: false, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
+    width: Math.round(1060 * (cfg.scale || .85)), height: Math.round(742 * (cfg.scale || .85)), show: false, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false }
   });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
@@ -173,6 +173,12 @@ async function createWin() {
   win.webContents.on('will-navigate', e => e.preventDefault());
 }
 
+function setScale(v) {
+  cfg.scale = v;
+  try { const o = JSON.parse(fs.readFileSync(CFG, 'utf8')); o.scale = v; fs.writeFileSync(CFG, JSON.stringify(o, null, 2)); } catch (e) {}
+  const b = win.getBounds(), w = Math.round(1060 * v), h = Math.round(742 * v);
+  win.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round((b.height - h) / 2), width: w, height: h });
+}
 let tray;
 function trayIcon() {
   const w = 36, h = 36, buf = Buffer.alloc(w * h * 4);
@@ -188,6 +194,8 @@ function buildTray() {
   tray.on('click', toggle);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show / hide Home', click: toggle },
+    { label: 'Size', submenu: [['Small', 0.7], ['Medium', 0.85], ['Large', 1]].map(([n, v]) => ({ label: n, type: 'radio', checked: Math.abs((cfg.scale || .85) - v) < .01, click: () => setScale(v) })) },
+    { label: 'Center on screen', click: () => win.center() },
     { label: 'Open mockups folder', click: () => shell.openPath(MOCK_DIR) },
     { label: 'Open at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked }) },
     { type: 'separator' }, { label: 'Quit Home', click: () => app.quit() }
