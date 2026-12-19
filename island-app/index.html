@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Island</title>
+<style>
+:root{--g:#34c759;--r:#ff453a;--o:#ff9f0a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#fff;-webkit-font-smoothing:antialiased;user-select:none}
+#wrap{position:absolute;left:0;right:0;top:0;display:flex;justify-content:center}
+#pill{position:relative;background:#000;overflow:hidden;width:96px;height:34px;border-radius:17px;cursor:pointer;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+  transition:width .42s cubic-bezier(.32,1.25,.5,1),height .42s cubic-bezier(.32,1.25,.5,1),border-radius .42s cubic-bezier(.32,1.25,.5,1)}
+.v{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .22s ease;display:flex;align-items:center}
+.v.on{opacity:1;pointer-events:auto;transition-delay:.12s}
+
+/* compact views */
+.c{padding:0 14px;justify-content:space-between;gap:10px;white-space:nowrap}
+.c .mid{flex:1;text-align:center;font-weight:600}
+.clock{justify-content:center;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.82)}
+.bolt{width:16px;height:16px;flex:none}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.orb{width:22px;height:22px;border-radius:50%;flex:none;box-shadow:0 0 10px rgba(170,200,255,.45)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--o);flex:none;animation:pulse 1.1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.5);opacity:.55}}
+.ring{width:18px;height:18px;flex:none;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3}
+.ring .bg{stroke:#2a2a2a}.ring .fg{stroke:var(--g);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+
+/* battery alert */
+.bat{padding:0 26px;gap:16px}
+.track{position:relative;flex:1;height:8px;border-radius:4px;background:#2b2b2b}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--col,var(--g));transition:width 1s ease}
+.handle{position:absolute;top:50%;transform:translate(-50%,-50%);height:24px;border-radius:12px;padding:0 9px 0 7px;display:flex;align-items:center;gap:3px;background:var(--col,var(--g));color:#fff;font-weight:700;
+  box-shadow:0 0 18px 4px var(--glow,rgba(52,199,89,.65));transition:left 1s ease}
+.eta{min-width:46px;text-align:right;color:var(--col,var(--g));font-weight:700}
+
+/* panel */
+.panel{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:16px 20px;gap:12px}
+.row{display:flex;align-items:center;gap:12px}
+.big{font-size:40px;font-weight:600;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;flex:1;line-height:1}
+.sub{font-size:11px;font-weight:600;color:rgba(255,255,255,.45);letter-spacing:.5px;text-transform:uppercase}
+.btn{border:0;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#2a2a2a;color:#fff;cursor:pointer;font:inherit}
+.btn.go{background:var(--g);color:#000}
+.btn:active{transform:scale(.92)}
+.chips{display:flex;gap:6px}
+.chip{border:0;border-radius:14px;padding:5px 11px;background:#232323;color:rgba(255,255,255,.75);font:600 12px inherit;cursor:pointer;font-family:inherit}
+.chip.on{background:#fff;color:#000}
+.mini{display:flex;align-items:center;gap:10px;font-size:12px}
+.mini .track{height:6px}
+.stat{display:flex;align-items:center;gap:10px;font-size:13px;padding:8px 12px;border-radius:14px;background:#171717}
+.stat .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stop{border:0;border-radius:12px;padding:5px 12px;background:var(--r);color:#fff;font:700 12px inherit;font-family:inherit;cursor:pointer}
+.done{justify-content:center;gap:10px;color:var(--g);font-size:15px}
+</style></head>
+<body><div id="wrap"><div id="pill">
+
+  <div class="v clock c" id="vClock"><span id="clockT">10:00</span></div>
+
+  <div class="v c" id="vTimer"><svg class="ring" viewBox="0 0 20 20"><circle class="bg" cx="10" cy="10" r="8"/><circle class="fg" id="ringFg" cx="10" cy="10" r="8" stroke-dasharray="50.27" stroke-dashoffset="0"/></svg><span class="mid num" id="timerT">25:00</span></div>
+
+  <div class="v c" id="vWork"><img class="orb" src="orb.webp" alt=""><span class="mid" id="workT">Working…</span></div>
+
+  <div class="v c" id="vNeeds"><span class="dot"></span><span class="mid" id="needsT">Claude needs your OK</span></div>
+
+  <div class="v c" id="vChg"><svg class="bolt" id="chgBolt" viewBox="0 0 24 24" fill="var(--col,var(--g))"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span class="num" id="chgN" style="color:var(--col,var(--g))">76</span></div>
+
+  <div class="v bat c" id="vBat"><div class="track"><div class="fill" id="fillB" style="width:76%"></div><div class="handle" id="handleB" style="left:76%"><svg width="13" height="13" viewBox="0 0 24 24" fill="#fff" style="opacity:.8"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span id="handleN">76</span></div></div><span class="eta" id="etaB">~15m</span></div>
+
+  <div class="v c done" id="vDone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="doneT">Time’s up</span></div>
+
+  <div class="v panel" id="vPanel">
+    <div class="row"><div><div class="sub">Focus</div><div class="big" id="pBig" style="margin-top:6px">25:00</div></div><span style="flex:1"></span>
+      <button class="btn" id="pReset" title="Reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button class="btn go" id="pGo" title="Start"><svg id="pGoI" width="16" height="16" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button></div>
+    <div class="chips" id="chips"></div>
+    <div class="mini" id="pBat"><svg class="bolt" id="pBolt" viewBox="0 0 24 24" fill="var(--col,var(--g))" style="width:14px;height:14px"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span class="num" id="pBatN" style="color:var(--col,var(--g));min-width:34px">76%</span><div class="track" style="flex:1"><div class="fill" id="pFill" style="width:76%"></div></div><span class="eta" id="pEta" style="min-width:60px;font-size:12px">~15m</span></div>
+    <div class="stat" id="pClaude" style="display:none"><img class="orb" style="width:18px;height:18px" src="orb.webp" alt=""><span class="t" id="pClaudeT">Working…</span><button class="stop" id="pStop">Stop</button></div>
+  </div>
+</div></div>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var G = '#34c759', R = '#ff453a', O = '#ff9f0a';
+var SIZES = { clock: [96, 34, 17], timer: [136, 36, 18], work: [176, 36, 18], needs: [236, 36, 18], chg: [196, 36, 18], bat: [420, 88, 44], done: [210, 44, 22], panel: [420, 214, 34] };
+var VIEW = { clock: 'vClock', timer: 'vTimer', work: 'vWork', needs: 'vNeeds', chg: 'vChg', bat: 'vBat', done: 'vDone', panel: 'vPanel' };
+
+/* ---- state ---- */
+var T = { total: 1500, left: 1500, running: false, endAt: 0, finished: false };
+var batt = null, claude = { s: 'idle', t: '' };
+var panelOpen = false, alertMode = null, alertUntil = 0, collapseT = null;
+
+function fmt(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60); return ('0' + m).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
+function battCol() { return !batt ? G : (batt.pct <= 20 && !batt.ac) || batt.pct <= 10 ? R : G; }
+function eta() {
+  if (!batt) return '';
+  if (batt.full) return 'Full';
+  if (batt.mins == null) return batt.ac ? '…' : '';
+  var m = batt.mins; return '~' + (m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm');
+}
+
+/* ---- timer ---- */
+function tick() {
+  if (T.running) {
+    T.left = Math.max(0, (T.endAt - Date.now()) / 1000);
+    if (T.left <= 0) { T.running = false; T.left = T.total; T.finished = true; $('doneT').textContent = 'Time’s up'; window.island.ding(); flash('done', 8000); }
+  }
+  render();
+}
+function timerToggle() {
+  if (T.running) { T.left = Math.max(0, (T.endAt - Date.now()) / 1000); T.running = false; }
+  else { T.running = true; T.endAt = Date.now() + T.left * 1000; }
+  render();
+}
+function timerReset() { T.running = false; T.left = T.total; render(); }
+function setLen(min) { T.total = min * 60; T.left = T.total; T.running = false; render(); }
+
+/* ---- alerts ---- */
+function flash(mode, ms) { alertMode = mode; alertUntil = Date.now() + ms; render(); setTimeout(render, ms + 50); }
+
+/* ---- choose what to show ---- */
+function compact() {
+  if (claude.s === 'needs') return 'needs';
+  if (claude.s === 'working') return 'work';
+  if (T.running || T.left < T.total) return 'timer';
+  if (batt && (batt.ac || batt.pct <= 20) && !batt.full) return 'chg';
+  return 'clock';
+}
+var shown = null;
+function render() {
+  var now = Date.now();
+  if (alertMode && now > alertUntil) alertMode = null;
+  var mode = panelOpen ? 'panel' : (alertMode || compact());
+  var col = battCol(), glow = col === R ? 'rgba(255,69,58,.7)' : 'rgba(52,199,89,.65)';
+  var pill = $('pill');
+  pill.style.setProperty('--col', col); pill.style.setProperty('--glow', glow);
+
+  // timer text
+  var left = T.running ? Math.max(0, (T.endAt - now) / 1000) : T.left;
+  $('timerT').textContent = fmt(left); $('pBig').textContent = fmt(left);
+  var frac = T.total ? left / T.total : 1; $('ringFg').style.strokeDashoffset = String(50.27 * (1 - frac));
+  $('pGoI').innerHTML = T.running ? '<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
+  // clock
+  var d = new Date(); $('clockT').textContent = d.getHours() % 12 || 12; $('clockT').textContent += ':' + ('0' + d.getMinutes()).slice(-2);
+  // claude
+  $('workT').textContent = claude.t ? claude.t.slice(0, 22) : 'Working…';
+  $('needsT').textContent = claude.t ? claude.t.slice(0, 26) : 'Claude needs your OK';
+  $('pClaude').style.display = (claude.s === 'working' || claude.s === 'needs') ? 'flex' : 'none';
+  $('pClaudeT').textContent = (claude.s === 'needs' ? 'Needs your OK' : 'Working') + (claude.t ? ' · ' + claude.t : '');
+  // battery
+  if (batt) {
+    $('chgN').textContent = batt.pct; $('handleN').textContent = batt.pct; $('pBatN').textContent = batt.pct + '%';
+    $('fillB').style.width = batt.pct + '%'; $('handleB').style.left = Math.min(92, Math.max(8, batt.pct)) + '%'; $('pFill').style.width = batt.pct + '%';
+    $('etaB').textContent = eta(); $('pEta').textContent = eta();
+    $('pBat').style.display = '';
+  } else { $('pBat').style.display = 'none'; }
+
+  if (mode !== shown) {
+    shown = mode;
+    var s = SIZES[mode]; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
+    for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
+  }
+}
+
+/* ---- panel ---- */
+[15, 25, 45, 60].forEach(function (m) {
+  var b = document.createElement('button'); b.className = 'chip'; b.textContent = m + ' min'; b.dataset.m = m;
+  b.addEventListener('click', function (e) { e.stopPropagation(); setLen(m); markChips(); });
+  $('chips').appendChild(b);
+});
+function markChips() { Array.prototype.forEach.call($('chips').children, function (c) { c.classList.toggle('on', +c.dataset.m * 60 === T.total); }); }
+markChips();
+$('pGo').addEventListener('click', function (e) { e.stopPropagation(); timerToggle(); });
+$('pReset').addEventListener('click', function (e) { e.stopPropagation(); timerReset(); });
+$('pStop').addEventListener('click', function (e) { e.stopPropagation(); window.island.stop(); panelOpen = false; render(); });
+
+function openPanel() { panelOpen = true; alertMode = null; clearTimeout(collapseT); render(); }
+function closePanel() { panelOpen = false; render(); }
+$('pill').addEventListener('click', function () { if (alertMode === 'done') { alertMode = null; render(); return; } panelOpen ? closePanel() : openPanel(); });
+
+/* ---- click-through everywhere except the island ---- */
+var over = false;
+document.addEventListener('mousemove', function (e) {
+  var r = $('pill').getBoundingClientRect();
+  var inside = e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
+  if (inside !== over) { over = inside; window.island.hover(inside); }
+  clearTimeout(collapseT);
+  if (panelOpen && !inside) collapseT = setTimeout(closePanel, 1800);
+});
+
+/* ---- events from the app ---- */
+window.island.on('battery', function (b) {
+  var prev = batt; batt = b;
+  if (prev) {
+    if (prev.ac !== b.ac) flash('bat', 4500);
+    else if (!b.ac && prev.pct > 20 && b.pct <= 20) flash('bat', 5000);
+    else if (!b.ac && prev.pct > 10 && b.pct <= 10) flash('bat', 6000);
+    else if (b.full && !prev.full) flash('bat', 3500);
+  }
+  render();
+});
+window.island.on('claude', function (c) {
+  var was = claude.s; claude = c;
+  if (c.s !== was) { if (c.s === 'idle' && was !== 'idle' && c.t !== 'stopped') flash('done', 2600), $('doneT').textContent = 'Done'; else if (c.s === 'idle' && c.t === 'stopped') flash('done', 2200), $('doneT').textContent = 'Stopped'; }
+  render();
+});
+setInterval(tick, 500); render();
+window.__island = { setBatt: function (b) { batt = b; render(); }, setClaude: function (c) { claude = c; render(); }, setPanel: function (v) { panelOpen = v; render(); }, flash: flash, T: T };
+</script></body></html>
