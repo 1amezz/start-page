@@ -288,6 +288,32 @@ body{letter-spacing:.005em;font-feature-settings:"ss01","cv11"}
 .ask:hover{transform:translateY(-3px) scale(1.03);box-shadow:0 0 40px rgba(255,255,255,.4),0 0 80px rgba(143,180,216,.35),0 16px 36px rgba(0,0,0,.5)}
 @keyframes askflow{0%{background-position:0 0,0% 50%}100%{background-position:0 0,300% 50%}}
 @keyframes askspark{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.18) rotate(14deg)}}
+
+/* ---- customize: every rule only applies when a choice differs from the original look ---- */
+body[data-lk-win=clear].native.fill .win:not(.is-settings){background:rgba(26,27,33,.2)!important}
+body[data-lk-win=solid].native.fill .win:not(.is-settings){background:rgba(24,25,30,.94)!important}
+body[data-lk-cards=light].native .colm,body[data-lk-cards=light].native .bigcard{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.24)}
+body[data-lk-cards=light] .card{background:rgba(255,255,255,.12)}
+body[data-lk-cards=clear].native .colm,body[data-lk-cards=clear].native .bigcard{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14);box-shadow:none}
+body[data-lk-cards=clear] .card{background:rgba(255,255,255,.06)}
+body[data-lk-radius=sharp].native.fill .win:not(.is-settings){border-radius:18px}
+body[data-lk-radius=sharp] .colm,body[data-lk-radius=sharp] .bigcard{border-radius:14px}
+body[data-lk-radius=sharp] .card{border-radius:8px}
+body[data-lk-radius=round].native.fill .win:not(.is-settings){border-radius:46px}
+body[data-lk-radius=round] .colm,body[data-lk-radius=round] .bigcard{border-radius:34px}
+body[data-lk-radius=round] .card{border-radius:20px}
+body[data-lk-text=small] .cols{zoom:.92}
+body[data-lk-text=large] .cols{zoom:1.1}
+body[data-lk-density=compact] .card{min-height:44px;padding:6px 10px}
+body[data-lk-density=compact] .cards{gap:5px}
+body[data-lk-density=compact] .colm{padding:12px}
+body[data-lk-density=compact] .bigcard{padding:15px}
+body[data-lk-density=roomy] .card{min-height:66px;padding:12px 14px}
+body[data-lk-density=roomy] .cards{gap:10px}
+body[data-lk-density=roomy] .colm{padding:20px}
+body[data-lk-ask=subtle] .ask{height:42px;font-size:13.5px;animation:none;box-shadow:0 8px 20px rgba(0,0,0,.4);background:rgba(20,22,25,.85);border-color:rgba(255,255,255,.2)}
+body[data-lk-ask=subtle] .ask svg{animation:none;width:17px;height:17px}
+body[data-lk-ask=hidden] .ask{display:none}
 </style>
 </head>
 <body>
@@ -694,6 +720,9 @@ body{letter-spacing:.005em;font-feature-settings:"ss01","cv11"}
   $('bkDone').addEventListener('click', showHome);
 
   /* ---------- settings: monochrome menu ---------- */
+  var LK_DEF = { win: 'frosted', cards: 'dark', radius: 'default', text: 'default', density: 'default', ask: 'bold' };
+  function lk(label, icon, key, opts) { return { label: label, icon: icon, type: 'cycle', get: function () { return (st.look && st.look[key]) || LK_DEF[key]; }, set: function () { var cur = (st.look && st.look[key]) || LK_DEF[key]; var n = opts[(opts.indexOf(cur) + 1) % opts.length]; st.look = st.look || {}; st.look[key] = n; saveSt(); applyCustom(); } }; }
+  function applyCustom() { Object.keys(LK_DEF).forEach(function (k) { var v = (st.look && st.look[k]) || LK_DEF[k]; if (v === LK_DEF[k]) document.body.removeAttribute('data-lk-' + k); else document.body.setAttribute('data-lk-' + k, v); }); }
   var tab = 0, pending = null, filter = '';
   function sw(label, icon, key, after) { return { label: label, icon: icon, type: 'switch', get: function () { return st[key]; }, set: function (v) { st[key] = v; saveSt(); if (after) after(); } }; }
   var TABS = [
@@ -707,6 +736,14 @@ body{letter-spacing:.005em;font-feature-settings:"ss01","cv11"}
       return { label: ENGINES[id].name, icon: 'search', type: 'radio', get: function () { return engine === id; }, set: function () { engine = id; save('start-engine', engine); $('bar').action = ENGINES[id].action; renderRecent(); } }; }) },
     { name: 'Appearance', cap: 'Choose the glow color used for focus, switches and highlights.', rows: Object.keys(ACCENTS).map(function (id) {
       return { label: id, dot: 'rgb(' + ACCENTS[id].join(',') + ')', type: 'radio', get: function () { return st.accent === id; }, set: function () { st.accent = id; save('start-mac-accent', id); applyAccent(); } }; }) },
+    { name: 'Customize', cap: 'Tap a row to cycle its options. Reset puts everything back to the original look, exactly as it was before customizing.', rows: [
+      lk('Window glass', 'home', 'win', ['frosted', 'clear', 'solid']),
+      lk('Cards', 'grid', 'cards', ['dark', 'light', 'clear']),
+      lk('Corners', 'images', 'radius', ['default', 'sharp', 'round']),
+      lk('Text size', 'search', 'text', ['default', 'small', 'large']),
+      lk('Spacing', 'clock', 'density', ['default', 'compact', 'roomy']),
+      lk('Ask AI button', 'arrow', 'ask', ['bold', 'subtle', 'hidden']),
+      { label: 'Reset to original look', icon: 'x', type: 'button', run: function () { st.look = {}; saveSt(); applyCustom(); toast('Original look restored'); } } ] },
     { name: 'Data', cap: 'Everything is stored only in this browser. Pick an item, then confirm with the check.', rows: [
       { label: 'Clear recent searches', icon: 'trash', type: 'action', run: function () { recent = []; save('start-recent', recent); renderRecent(); toast('Recent searches cleared'); } },
       { label: 'Clear activity', icon: 'grid', type: 'action', run: function () { act = {}; save('start-activity', act); renderHeat(); toast('Activity cleared'); } },
@@ -727,9 +764,11 @@ body{letter-spacing:.005em;font-feature-settings:"ss01","cv11"}
       shown++;
       var b = document.createElement('button'); b.type = 'button'; b.className = 'mrow';
       var lead = r.dot ? '<i class="mdot" style="background:' + r.dot + ';box-shadow:0 0 10px ' + r.dot + '"></i>' : svg(r.icon, 18);
-      var trail = r.type === 'switch' ? '<i class="mini' + (r.get() ? ' on' : '') + '"></i>' : r.type === 'action' ? '<span class="pl">+</span>' : '';
+      var trail = r.type === 'switch' ? '<i class="mini' + (r.get() ? ' on' : '') + '"></i>' : r.type === 'action' ? '<span class="pl">+</span>' : r.type === 'cycle' ? '<span class="dim" style="font-size:11px;letter-spacing:.6px;text-transform:uppercase">' + r.get() + '</span>' : '';
       b.innerHTML = lead + '<span>' + r.label + '</span><span class="sp"></span>' + trail;
       if (r.type === 'switch') { b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', r.get() ? 'true' : 'false'); b.addEventListener('click', function () { r.set(!r.get()); renderSettings(); }); }
+      else if (r.type === 'cycle') { b.addEventListener('click', function () { r.set(); renderSettings(); }); }
+      else if (r.type === 'button') { b.addEventListener('click', function () { r.run(); renderSettings(); }); }
       else if (r.type === 'radio') { b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', r.get() ? 'true' : 'false'); b.addEventListener('click', function () { r.set(); renderSettings(); }); }
       else { if (pending === r) b.classList.add('sel2'); b.addEventListener('click', function () { pending = r; renderSettings(); }); }
       box.appendChild(b);
@@ -749,6 +788,7 @@ body{letter-spacing:.005em;font-feature-settings:"ss01","cv11"}
   $('sfind').addEventListener('input', function () { filter = this.value.trim().toLowerCase(); renderSettings(); });
 
   /* ---------- init ---------- */
+  applyCustom();
   $('bar').action = ENGINES[engine].action;
   renderKinds(); renderFavs(); renderRecent(); renderHeat(); tick(); setInterval(tick, 30000); applyActivity(); setView('board');
 })();
