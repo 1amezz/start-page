@@ -160,17 +160,6 @@ function pollClipboard() {
 ipcMain.on('island-clip-copy', (e, i) => { const t = clips[i]; if (t == null) return; lastClip = t; clipboard.writeText(t); clips = [t].concat(clips.filter((x, j) => j !== i)); if (win && !win.isDestroyed()) win.webContents.send('clips', clips); });
 ipcMain.on('island-clip-clear', () => { clips = []; lastClip = clipboard.readText(); if (win && !win.isDestroyed()) win.webContents.send('clips', clips); });
 
-function countFailedAuth(since) {
-  return new Promise(resolve => {
-    const p2 = n => String(n).padStart(2, '0');
-    const st = `${since.getFullYear()}-${p2(since.getMonth() + 1)}-${p2(since.getDate())} ${p2(since.getHours())}:${p2(since.getMinutes())}:${p2(since.getSeconds())}`;
-    execFile('/usr/bin/log', ['show', '--start', st, '--style', 'compact', '--predicate', 'process == "opendirectoryd" AND eventMessage CONTAINS "Authentication failed for"'], { timeout: 4000, maxBuffer: 4 * 1024 * 1024 }, (err, out) => {
-      if (err || !out) return resolve(0);
-      resolve(out.split('\n').filter(l => /Authentication failed for/.test(l)).length);
-    });
-  });
-}
-
 function create() {
   const W = 800, H = 270;
   const d = screen.getPrimaryDisplay();
@@ -195,15 +184,8 @@ function create() {
   setInterval(pollBattery, 1000);
   setInterval(pollWeather, 15 * 60 * 1000); pollWeather();
   setInterval(pollClipboard, 350);
-  // unlock animation: when you unlock the Mac (password or Touch ID), and once after logging in.
-  // It also counts wrong-password attempts since the screen locked, from the system's own auth log (counted only, nothing stored).
-  let lockedAt = null;
-  powerMonitor.on('lock-screen', () => { lockedAt = new Date(); });
-  powerMonitor.on('unlock-screen', async () => {
-    const since = lockedAt || new Date(Date.now() - 30 * 60 * 1000); lockedAt = null;
-    const n = await Promise.race([countFailedAuth(since), new Promise(r => setTimeout(() => r(0), 1400))]);
-    if (win && !win.isDestroyed()) win.webContents.send('unlock', n);
-  });
+  // unlock animation: when you unlock the Mac (password or Touch ID), and once after logging in
+  powerMonitor.on('unlock-screen', () => { if (win && !win.isDestroyed()) win.webContents.send('unlock', 0); });
   if (os.uptime() < 600) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('unlock', 0); }, 2500);
   setInterval(pollMedia, 3000); pollMedia();
   // Spotify and Music announce every play/pause/track change: react the instant they do
