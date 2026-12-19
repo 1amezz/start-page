@@ -26,16 +26,38 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font:500
 #search.h{box-shadow:inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 -1.5px 0 rgba(255,255,255,.5),0 10px 26px rgba(0,0,0,.45)}
 .it.pop img,.it.pop .gh{animation:pop .35s}
 @keyframes pop{40%{transform:translateY(-14px) scale(1.2)}}
+
+/* ---- Lens look ---- */
+body.lens-style #pill{height:90px;padding:0 16px;background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.25)}
+body.lens-style #pill::before{display:none}
+body.lens-style #search{width:90px;height:90px;background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.4)}
+body.lens-style .it{width:66px;height:90px}
+body.lens-style .it img,body.lens-style .it .gh{width:40px;height:40px;filter:grayscale(1) brightness(.75);opacity:.55;transition:opacity .2s}
+body.lens-style .it .gh{background:none;box-shadow:none}
+body.lens-style .it.hid img,body.lens-style .it.hid .gh{opacity:0}
+body.lens-style #tip{display:none}
+#lim,#llab,#lens::before,#lens::after,#lgh{display:none}
+body.lens-style #lens{top:-14px;height:118px;width:138px;border-radius:40px;
+ background:radial-gradient(90% 80% at 50% 50%,rgba(8,8,9,.98),rgba(12,12,14,.95));
+ box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32),inset 0 0 22px rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px) brightness(1.1)}
+body.lens-style #lens::before,body.lens-style #lens::after{display:block;content:"";position:absolute;left:14px;right:14px;height:20px;border-radius:50%;
+ background:linear-gradient(180deg,rgba(215,230,255,.75),rgba(170,190,225,.25));filter:blur(.6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+body.lens-style #lens::before{top:1px;border-radius:24px 24px 50% 50%/24px 24px 100% 100%;height:15px}
+body.lens-style #lens::after{bottom:1px;border-radius:50% 50% 24px 24px/100% 100% 24px 24px;height:15px}
+body.lens-style #lim,body.lens-style #lgh{display:block;position:absolute;left:50%;top:22px;width:42px;height:42px;margin-left:-21px;z-index:2}
+body.lens-style #lgh{border-radius:11px;background:linear-gradient(180deg,#2b2f36,#0e1014);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);align-items:center;justify-content:center}
+body.lens-style #lgh svg{width:26px;height:26px}
+body.lens-style #llab{display:block;position:absolute;left:0;right:0;top:72px;text-align:center;font-size:15px;font-weight:500;z-index:2;white-space:nowrap}
 </style></head><body>
 <div id="tip"></div>
-<div id="row"><div id="pill"><div id="lens"></div></div>
+<div id="row"><div id="pill"><div id="lens"><img id="lim"><div id="lgh"></div><div id="llab"></div></div></div>
 <div id="search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div></div>
 <script>
 const GH='<svg viewBox="0 0 16 16" fill="#fff"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
 const pill=document.getElementById('pill'),lens=document.getElementById('lens'),tip=document.getElementById('tip'),search=document.getElementById('search');
-let els=[],data=null,cur={x:-999,y:-999},hov=false,act=-1,lx=null,trashImgs={};
+let style='lens';let els=[],data=null,cur={x:-999,y:-999},hov=false,act=-1,lx=null,trashImgs={};
 function build(d){
-  data=d;trashImgs={e:d.trash,f:d.trashFull};
+  setStyle(d.style||'lens');data=d;trashImgs={e:d.trash,f:d.trashFull};
   d.items.forEach((it,i)=>{
     const e=document.createElement('div');e.className='it';e.dataset.id=it.id;
     if(it.svg){e.innerHTML='<div class="gh">'+GH+'</div>';}
@@ -43,11 +65,12 @@ function build(d){
     pill.appendChild(e);els.push({e,label:it.label,id:it.id,s:1});
   });
 }
+function setStyle(s){style=s;document.body.classList.toggle('lens-style',s==='lens')}
 function rects(){return els.map(o=>{const r=o.e.getBoundingClientRect();return {cx:r.left+r.width/2,l:r.left,w:r.width}})}
 let setHover=v=>{if(v!==hov){hov=v;window.dock&&dock.hover(v)}};
 function frame(){
   const pr=pill.getBoundingClientRect(),sr=search.getBoundingClientRect();
-  const inPill=cur.x>=pr.left-4&&cur.x<=pr.right+4&&cur.y>=pr.top-6&&cur.y<=pr.bottom+6;
+  const inPill=cur.x>=pr.left-4&&cur.x<=pr.right+4&&cur.y>=pr.top-(style==='lens'?18:6)&&cur.y<=pr.bottom+6;
   const inSearch=Math.hypot(cur.x-(sr.left+sr.width/2),cur.y-(sr.top+sr.height/2))<sr.width/2+4;
   setHover(inPill||inSearch);
   search.classList.toggle('h',inSearch);
@@ -60,11 +83,21 @@ function frame(){
   if(tx!==null){
     if(lx===null||!lens.classList.contains('on'))lx=tx; else lx+=(tx-lx)*.2;
     lens.classList.add('on');tip.classList.add('on');
-    lens.style.left=(lx-pr.left-33)+'px';
+    lens.style.left=(lx-pr.left-(style==='lens'?69:33))+'px';
     tip.style.left=lx+'px';tip.textContent=els[act].label;
   }else{lens.classList.remove('on');tip.classList.remove('on')}
+  if(style==='lens'){
+    const lim=document.getElementById('lim'),lgh=document.getElementById('lgh'),llab=document.getElementById('llab');
+    if(act>=0){
+      const o=els[act];if(llab.textContent!==o.label)llab.textContent=o.label;
+      const gh=o.e.querySelector('.gh');
+      if(gh){lgh.innerHTML=gh.innerHTML;lgh.style.display='flex';lim.style.display='none'}
+      else{const src=o.e.querySelector('img').src;if(lim.src!==src)lim.src=src;lim.style.display='block';lgh.style.display='none'}
+    }
+    els.forEach((o,i)=>o.e.classList.toggle('hid',i===act));
+  }else els.forEach(o=>o.e.classList.remove('hid'));
   els.forEach((o,i)=>{
-    const target=(lx!==null&&tx!==null)?1+.24*Math.exp(-Math.pow((rs[i].cx-lx)/52,2)):1;
+    const target=style==='lens'?1:(lx!==null&&tx!==null)?1+.24*Math.exp(-Math.pow((rs[i].cx-lx)/52,2)):1;
     o.s+=(target-o.s)*.25;
     const c=o.e.firstChild;c.style.transform='scale('+o.s.toFixed(3)+')';
   });
@@ -72,6 +105,7 @@ function frame(){
 }
 if(window.dock){
   dock.on('init',d=>{build(d);requestAnimationFrame(frame)});
+  dock.on('style',setStyle);
   dock.on('cursor',p=>{cur=p});
   dock.on('trash',f=>{const o=els.find(x=>x.id==='trash');if(o){o.e.firstChild.src=f?trashImgs.f:trashImgs.e}});
 }

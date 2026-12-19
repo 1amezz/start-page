@@ -3,7 +3,7 @@ const { execFile, exec } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 
 const CFG = path.join(os.homedir(), '.glassdock.json');
-let cfg = { hideDock: false };
+let cfg = { hideDock: false, style: 'lens' };
 try { cfg = Object.assign(cfg, JSON.parse(fs.readFileSync(CFG, 'utf8'))); } catch (e) {}
 const saveCfg = () => { try { fs.writeFileSync(CFG, JSON.stringify(cfg)); } catch (e) {} };
 
@@ -75,7 +75,7 @@ function createWin() {
   win.webContents.on('did-finish-load', () => {
     win.webContents.send('init', {
       items: ITEMS.map(i => ({ id: i.id, label: i.label, svg: i.svg || null, icon: icons[i.id] || '' })),
-      trash: icons.trash, trashFull: icons.trashFull, full: trashFull
+      trash: icons.trash, trashFull: icons.trashFull, full: trashFull, style: cfg.style
     });
     win.showInactive();
   });
@@ -95,8 +95,14 @@ function applyDock() {
   }
 }
 
+function setStyle(v) { cfg.style = v; saveCfg(); if (win) win.webContents.send('style', v); }
+
 function buildMenu() {
   const m = Menu.buildFromTemplate([
+    { label: 'Look', enabled: false },
+    { label: 'Lens (black pill)', type: 'radio', checked: cfg.style === 'lens', click: () => setStyle('lens') },
+    { label: 'Glass (original)', type: 'radio', checked: cfg.style === 'glass', click: () => setStyle('glass') },
+    { type: 'separator' },
     { label: 'Hide macOS Dock', type: 'checkbox', checked: !!cfg.hideDock, click: it => { cfg.hideDock = it.checked; saveCfg(); applyDock(); } },
     { label: 'Open at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: it => app.setLoginItemSettings({ openAtLogin: it.checked }) },
     { type: 'separator' },
