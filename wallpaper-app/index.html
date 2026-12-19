@@ -13,20 +13,22 @@ var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
 var FS = [
 'precision highp float;uniform vec2 R;uniform float T;',
 'float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
-'void add(inout vec3 acc,inout float ws,vec2 p,vec2 c,vec3 col,float r,float k){vec2 d=p-c;float w=exp(-dot(d,d)/(r*r))*k;acc+=col*w;ws+=w;}',
+'vec3 rot(vec3 c,float a){const mat3 toY=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);const mat3 fromY=mat3(1.,1.,1.,.956,-.272,-1.107,.621,-.647,1.705);vec3 y=toY*c;float s=sin(a),k=cos(a);y.yz=vec2(k*y.y-s*y.z,s*y.y+k*y.z);return clamp(fromY*y,0.,1.);}',
+'void add(inout vec3 acc,inout float ws,vec2 p,vec2 c,vec3 col,float r,float k,float ph){col=rot(col,.34*sin(T*.07+ph)+.14*sin(T*.031+ph*2.3));col*=.92+.12*sin(T*.09+ph*1.7);r*=1.+.12*sin(T*.06+ph);vec2 d=p-c;float w=exp(-dot(d,d)/(r*r))*k;acc+=col*w;ws+=w;}',
 'void main(){',
 '  float a=R.x/R.y;vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;vec2 p=vec2(uv.x*a,uv.y);',
 '  float t=T*.11;',
 '  p+=.11*vec2(sin(p.y*2.6+t*2.1)+.5*sin(p.y*5.1-t*1.7),cos(p.x*2.2-t*1.9)+.5*cos(p.x*4.6+t*2.3));',
 '  vec3 acc=vec3(0.);float ws=0.;',
-'  add(acc,ws,p,vec2(.10*a+.10*sin(t*1.3),.08+.07*cos(t*1.1)),vec3(.95,.45,.12),.34,1.2);',          // orange, top-left
-'  add(acc,ws,p,vec2(.92*a+.07*cos(t*1.0),.10+.08*sin(t*1.4)),vec3(.86,.15,.11),.38,1.25);',         // red, top-right
-'  add(acc,ws,p,vec2(.40*a+.10*sin(t*.9),.40+.08*cos(t*1.2)),vec3(.62,.26,.30),.30,.9);',            // dusty rose
-'  add(acc,ws,p,vec2(.72*a+.09*cos(t*1.1),.50+.09*sin(t*.8)),vec3(.33,.11,.19),.26,1.1);',           // maroon heart
-'  add(acc,ws,p,vec2(.52*a+.12*sin(t*.7),.66+.06*cos(t*1.0)),vec3(.36,.22,.40),.30,.9);',            // violet
-'  add(acc,ws,p,vec2(.25*a+.10*cos(t*.8),.90+.05*sin(t*1.3)),vec3(.10,.12,.25),.34,1.2);',           // navy
-'  add(acc,ws,p,vec2(.88*a+.07*sin(t*1.2),.90+.05*cos(t*.9)),vec3(.07,.08,.15),.34,1.2);',           // night
-'  add(acc,ws,p,vec2(.04*a+.05*cos(t*1.5),.98+.03*sin(t*1.2)),vec3(.42,.53,.58),.20,.9);',           // cool grey-blue glint
+'  add(acc,ws,p,vec2(.10*a+.10*sin(t*1.3),.08+.07*cos(t*1.1)),vec3(.95,.45,.12),.34,1.2,0.0);',          // orange, top-left
+'  add(acc,ws,p,vec2(.92*a+.07*cos(t*1.0),.10+.08*sin(t*1.4)),vec3(.86,.15,.11),.38,1.25,1.1);',         // red, top-right
+'  add(acc,ws,p,vec2(.40*a+.10*sin(t*.9),.40+.08*cos(t*1.2)),vec3(.62,.26,.30),.30,.9,2.2);',            // dusty rose
+'  add(acc,ws,p,vec2(.72*a+.09*cos(t*1.1),.50+.09*sin(t*.8)),vec3(.33,.11,.19),.26,1.1,3.3);',           // maroon heart
+'  add(acc,ws,p,vec2(.52*a+.12*sin(t*.7),.66+.06*cos(t*1.0)),vec3(.36,.22,.40),.30,.9,4.4);',            // violet
+'  add(acc,ws,p,vec2(.25*a+.10*cos(t*.8),.90+.05*sin(t*1.3)),vec3(.10,.12,.25),.34,1.2,5.5);',           // navy
+'  add(acc,ws,p,vec2(.88*a+.07*sin(t*1.2),.90+.05*cos(t*.9)),vec3(.07,.08,.15),.34,1.2,0.7);',           // night
+'  add(acc,ws,p,vec2(.04*a+.05*cos(t*1.5),.98+.03*sin(t*1.2)),vec3(.42,.53,.58),.20,.9,2.9);',           // cool grey-blue glint
+'  add(acc,ws,p,vec2(a*(.5+.42*sin(t*.55)),.5+.38*cos(t*.43)),vec3(.20,.50,.66),.20,.30,T*.12);',
 '  acc+=vec3(.16,.09,.16)*.10;ws+=.10;',
 '  vec3 c=acc/ws;',
 '  c=pow(c,vec3(.95));',
