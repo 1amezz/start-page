@@ -32,7 +32,7 @@ var FS = [
 '  acc+=vec3(.16,.09,.16)*.10;ws+=.10;',
 '  vec3 c=acc/ws;',
 '  c=pow(c,vec3(.95));',
-'  float g=h(gl_FragCoord.xy+floor(T*16.)*17.31)-.5;c+=g*.085;',
+'  float g=h(gl_FragCoord.xy+floor(T*16.)*17.31)-.5;c+=g*.04;',
 '  gl_FragColor=vec4(c,1.);',
 '}'].join('\n');
 function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
@@ -40,7 +40,7 @@ var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.a
 var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 var uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T');
-function size() { cv.width = Math.round(innerWidth); cv.height = Math.round(innerHeight); gl.viewport(0, 0, cv.width, cv.height); }
+function size() { var d = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(innerWidth * d); cv.height = Math.round(innerHeight * d); gl.viewport(0, 0, cv.width, cv.height); }
 addEventListener('resize', size); size();
 var SPEED = 1.3, t0 = performance.now(), last = 0, fixed = new URLSearchParams(location.search).get('t');
 function frame(now) {
