@@ -1,0 +1,182 @@
+const { app, BrowserWindow, ipcMain, nativeImage, shell, dialog } = require('electron');
+const { execFile } = require('child_process');
+const fs = require('fs'), os = require('os'), path = require('path');
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+const HOME = os.homedir();
+const CFG = path.join(HOME, '.home-app.json');
+const MOCK_DIR = path.join(HOME, 'Home Mockups');
+const STATE_F = path.join(HOME, '.island-state'), MEDIA_F = path.join(HOME, '.island-media'), CMD_F = path.join(HOME, '.island-cmd'), LOC_F = path.join(HOME, '.island-loc.json');
+
+const DEF = {
+  sites: [
+    { n: 'YouTube', u: 'https://www.youtube.com', c: '#ff3b30' }, { n: 'Gmail', u: 'https://mail.google.com', c: '#ea4335' },
+    { n: 'Maps', u: 'https://maps.google.com', c: '#34a853' }, { n: 'Drive', u: 'https://drive.google.com', c: '#fbbc04' },
+    { n: 'GitHub', u: 'https://github.com', c: '#8b949e' }, { n: 'Claude', u: 'https://claude.ai', c: '#d97757' }
+  ],
+  tiles: ['claude', 'messages', 'facetime', 'appstore'],
+  pills: ['start', 'finder', 'settings', 'apps']
+};
+let cfg = DEF;
+try { cfg = Object.assign({}, DEF, JSON.parse(fs.readFileSync(CFG, 'utf8'))); } catch (e) { try { fs.writeFileSync(CFG, JSON.stringify(DEF, null, 2)); } catch (e2) {} }
+
+const APPS = {
+  claude: { n: 'Claude', sub: 'Ask anything', p: '/Applications/Claude.app', proc: 'Claude' },
+  messages: { n: 'Messages', sub: 'Texts & iMessage', p: '/System/Applications/Messages.app', proc: 'Messages' },
+  facetime: { n: 'FaceTime', sub: 'Video calls', p: '/System/Applications/FaceTime.app', proc: 'FaceTime' },
+  appstore: { n: 'App Store', sub: 'Get apps', p: '/System/Applications/App Store.app', proc: 'App Store' },
+  start: { n: 'Start', sub: 'Browser', p: '/Applications/Start.app', proc: 'Start' },
+  finder: { n: 'Finder', sub: 'Files', p: '/System/Library/CoreServices/Finder.app', proc: 'Finder' },
+  settings: { n: 'Settings', sub: 'System', p: '/System/Applications/System Settings.app', proc: 'System Settings' },
+  apps: { n: 'Apps', sub: 'All apps', p: '/System/Applications/Apps.app', proc: 'Apps' }
+};
+
+let win;
+const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
+
+async function iconFor(file) {
+  try { const i = await nativeImage.createThumbnailFromPath(file, { width: 128, height: 128 }); if (i && !i.isEmpty()) return i.toDataURL(); } catch (e) {}
+  try { const i = await app.getFileIcon(file, { size: 'large' }); if (i && !i.isEmpty()) return i.toDataURL(); } catch (e) {}
+  return '';
+}
+
+/* ---- mockups folder ---- */
+function mockups() {
+  try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e) {}
+  let list = [];
+  try { list = fs.readdirSync(MOCK_DIR).filter(f => /\.(png|jpe?g|webp|gif)$/i.test(f)).sort(); } catch (e) {}
+  return list.map(f => ({ name: f.replace(/\.[^.]+$/, ''), path: path.join(MOCK_DIR, f), url: 'file://' + encodeURI(path.join(MOCK_DIR, f)).replace(/#/g, '%23') }));
+}
+let lastMockKey = '';
+function pushMockups(force) {
+  const l = mockups(), k = l.map(x => x.path).join('|');
+  if (force || k !== lastMockKey) { lastMockKey = k; send('mockups', l); }
+}
+
+/* ---- Claude status (Island's state file) ---- */
+function pollState() {
+  let s = { s: 'idle', t: '' };
+  try { const st = fs.statSync(STATE_F); const d = JSON.parse(fs.readFileSync(STATE_F, 'utf8')); if (Date.now() - st.mtimeMs < 20 * 60 * 1000) s = { s: d.s || 'idle', t: d.t || '' }; } catch (e) {}
+  send('claude', s);
+}
+
+/* ---- running apps ---- */
+function pollRunning() {
+  execFile('ps', ['-axco', 'command'], { maxBuffer: 4e6 }, (err, out) => {
+    if (err) return;
+    const set = new Set(out.split('\n').map(x => x.trim()));
+    const r = {};
+    Object.keys(APPS).forEach(k => { r[k] = set.has(APPS[k].proc); });
+    send('running', r);
+  });
+}
+
+/* ---- now playing ---- */
+const PLAYERS = [['Spotify', '/Applications/Spotify.app'], ['Music', '/System/Applications/Music.app']];
+let asMedia = null;
+function pollMedia() {
+  const found = []; let pending = 0;
+  PLAYERS.forEach(([name, p]) => {
+    if (!fs.existsSync(p)) return;
+    pending++;
+    const art = name === 'Spotify' ? ' & "|" & artwork url of current track' : ' & "|"';
+    const dur = name === 'Spotify' ? '(duration of current track) / 1000' : 'duration of current track';
+    const script = `if application "${name}" is running then
+tell application "${name}"
+if player state is playing then return "playing|" & name of current track & "|" & artist of current track${art} & "|" & player position & "|" & ${dur}
+if player state is paused then return "paused|" & name of current track & "|" & artist of current track${art} & "|" & player position & "|" & ${dur}
+end tell
+end if
+return ""`;
+    execFile('osascript', ['-e', script], { timeout: 4000 }, (err, out) => {
+      if (!err && out.trim()) {
+        const [state, title, artist, art2, pos, d] = out.trim().split('|');
+        found.push({ app: name, state, title, artist, art: art2 || '', pos: parseFloat(pos) || 0, dur: parseFloat(d) || 0 });
+      }
+      if (--pending === 0) { found.sort((a, b) => (a.state === 'playing' ? 0 : 1) - (b.state === 'playing' ? 0 : 1)); asMedia = found[0] || null; emitMedia(); }
+    });
+  });
+  if (!pending) { asMedia = null; emitMedia(); }
+}
+function readStart() {
+  try { const d = JSON.parse(fs.readFileSync(MEDIA_F, 'utf8')); if (Date.now() - d.ts > 3500) return null; return d; } catch (e) { return null; }
+}
+function emitMedia() {
+  const y = readStart();
+  if (y && y.title && (!asMedia || asMedia.state !== 'playing' || y.state === 'playing')) {
+    send('media', { app: 'Start', state: y.state || 'paused', title: y.title, artist: y.artist || '', art: y.art || '', pos: y.pos || 0, dur: y.dur || 0 });
+  } else send('media', asMedia);
+}
+ipcMain.on('h-media', (e, c) => {
+  if (!['prev', 'next', 'toggle'].includes(c)) return;
+  const y = readStart();
+  const useStart = y && y.title && (!asMedia || asMedia.state !== 'playing' || y.state === 'playing');
+  if (useStart) { try { fs.writeFileSync(CMD_F, JSON.stringify({ cmd: c === 'toggle' ? 'playpause' : c === 'prev' ? 'previous' : 'next', ts: Date.now() })); } catch (e2) {} return; }
+  if (!asMedia) return;
+  const verb = c === 'toggle' ? 'playpause' : c === 'prev' ? 'previous track' : 'next track';
+  execFile('osascript', ['-e', `tell application "${asMedia.app}" to ${verb}`], () => setTimeout(pollMedia, 250));
+});
+
+/* ---- weather (Open-Meteo, location saved by the Island app) ---- */
+async function pollWeather() {
+  try {
+    const loc = JSON.parse(fs.readFileSync(LOC_F, 'utf8'));
+    const f = /^en-US/i.test(app.getLocale()) ? 'fahrenheit' : 'celsius';
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&temperature_unit=${f}&timezone=auto&forecast_days=1`;
+    const j = await (await fetch(u)).json();
+    send('weather', { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code, day: !!j.current.is_day, hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]), city: loc.city || '' });
+  } catch (e) {}
+}
+
+/* ---- actions ---- */
+ipcMain.on('h-launch', (e, t) => {
+  if (t && t.url && /^https?:\/\//.test(t.url)) shell.openExternal(t.url);
+  else if (t && t.app && APPS[t.app]) execFile('open', [APPS[t.app].p]);
+  else if (t && t.search) execFile('open', ['-a', 'Spotlight']);
+});
+ipcMain.on('h-mock-open', (e, p) => { if (typeof p === 'string' && p.startsWith(MOCK_DIR)) shell.openPath(p); });
+ipcMain.on('h-mock-folder', () => { try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e2) {} shell.openPath(MOCK_DIR); });
+function addFiles(paths) {
+  try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e) {}
+  (paths || []).forEach(p => {
+    if (!/\.(png|jpe?g|webp|gif)$/i.test(p)) return;
+    let dest = path.join(MOCK_DIR, path.basename(p)), n = 1;
+    while (fs.existsSync(dest)) dest = path.join(MOCK_DIR, path.basename(p).replace(/(\.[^.]+)$/, ' ' + (++n) + '$1'));
+    try { fs.copyFileSync(p, dest); } catch (e) {}
+  });
+  pushMockups(true);
+}
+ipcMain.on('h-mock-drop', (e, paths) => addFiles(paths));
+ipcMain.on('h-mock-add', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Add mockups', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
+  if (!r.canceled) addFiles(r.filePaths);
+});
+
+async function createWin() {
+  win = new BrowserWindow({
+    width: 1180, height: 800, minWidth: 820, minHeight: 600, show: false,
+    titleBarStyle: 'hidden', trafficLightPosition: { x: 18, y: 18 }, backgroundColor: '#04070a',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false }
+  });
+  win.loadFile('index.html');
+  win.webContents.on('did-finish-load', async () => {
+    const icons = {};
+    for (const k of Object.keys(APPS)) if (fs.existsSync(APPS[k].p)) icons[k] = await iconFor(APPS[k].p);
+    send('init', { apps: APPS, icons, cfg: { sites: cfg.sites, tiles: cfg.tiles, pills: cfg.pills } });
+    pushMockups(true); pollState(); pollRunning(); pollMedia(); pollWeather();
+    win.show();
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', e => e.preventDefault());
+}
+
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+app.whenReady().then(() => {
+  createWin();
+  app.setLoginItemSettings({ openAtLogin: true });
+  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(emitMedia, 700);
+  setInterval(() => pushMockups(false), 3000); setInterval(pollWeather, 15 * 60 * 1000);
+});
+app.on('activate', () => { if (!win || win.isDestroyed()) createWin(); else win.show(); });
+app.on('window-all-closed', () => { /* keep running like a Mac app; the Dock icon reopens it */ });
