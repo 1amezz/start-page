@@ -170,7 +170,7 @@ $('pGo').addEventListener('click', function (e) { e.stopPropagation(); timerTogg
 $('pReset').addEventListener('click', function (e) { e.stopPropagation(); timerReset(); });
 $('pStop').addEventListener('click', function (e) { e.stopPropagation(); window.island.stop(); panelOpen = false; render(); });
 
-function openPanel() { panelOpen = true; alertMode = null; clearTimeout(collapseT); render(); }
+function openPanel() { panelOpen = true; alertMode = null; clearTimeout(collapseT); collapseT = null; render(); }
 function closePanel() { panelOpen = false; render(); }
 $('pill').addEventListener('click', function () { if (alertMode === 'done') { alertMode = null; render(); return; } panelOpen ? closePanel() : openPanel(); });
 
