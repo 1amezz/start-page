@@ -169,7 +169,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var G = '#34c759', R = '#ff453a', O = '#ff9f0a';
-var SIZES = { unlock: [190, 38, 19], copy: [270, 36, 18], clip: [720, 258, 34], clock: [150, 34, 17], timer: [190, 36, 18], work: [240, 36, 18], needs: [290, 36, 18], chg: [250, 36, 18], music: [360, 46, 23], bat: [420, 88, 44], done: [260, 44, 22], panel: [420, 214, 34] };
+var SIZES = { unlock: [220, 38, 19], copy: [300, 36, 18], clip: [720, 258, 34], clock: [190, 34, 17], timer: [230, 36, 18], work: [280, 36, 18], needs: [330, 36, 18], chg: [290, 36, 18], music: [400, 46, 23], bat: [420, 88, 44], done: [260, 44, 22], panel: [420, 214, 34] };
 var VIEW = { unlock: 'vUnlock', copy: 'vCopy', clip: 'vClip', clock: 'vClock', timer: 'vTimer', work: 'vWork', needs: 'vNeeds', chg: 'vChg', bat: 'vBat', music: 'vMusic', done: 'vDone', panel: 'vPanel' };
 
 /* ---- state ---- */
@@ -287,7 +287,7 @@ function render() {
     if (shown !== null) { pill.classList.remove('jelly'); void pill.offsetWidth; pill.classList.add('jelly'); }
     shown = key;
     $('gl').style.borderRadius = (SIZES[mode][2] + 1) + 'px';
-    var s = SIZES[mode].slice(); if (mode === 'unlock' && unlockFails) s[0] = 280; if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 258; } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
+    var s = SIZES[mode].slice(); if (mode === 'unlock' && unlockFails) s[0] = 280; if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 258; } } if (mode === 'clock' && hasW) s[0] = 250; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
     for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
   }
 }
