@@ -67,6 +67,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 .wx .t{display:flex;flex-direction:column;gap:1px;min-width:0}
 .wx .mt{overflow:hidden;white-space:nowrap}
 .wx .ma{font-size:11px;color:rgba(255,255,255,.5)}
+.mus.idle .ctl,.mus.idle .pills{opacity:.3;pointer-events:none}
 .ctl{display:flex;justify-content:center;gap:14px}
 .ctl .btn{width:36px;height:36px}
 .done{justify-content:center;gap:10px;color:var(--g);font-size:15px}
@@ -186,15 +187,17 @@ function render() {
     var pe = $('pEta'); pe.style.visibility = live || batt.mins ? '' : 'hidden';
   } else { $('pBat').style.display = 'none'; }
 
-  var hasM = !!media;
+  var hasM = true;                       // the music card is always there
   $('pMusic').style.display = hasM ? 'flex' : 'none';
+  var mm = media || { title: 'Nothing playing', artist: 'Play something in Spotify, Music or YouTube', art: '', state: 'none', app: '' };
+  $('pMusic').classList.toggle('idle', !media);
   if (hasM) {
-    $('pmT').textContent = media.title; $('pmA').textContent = media.artist || media.app;
-    tint(media.art || '');
-    var bg = media.art ? 'url("' + media.art + '")' : 'none';
-    ['pmC', 'mcC'].forEach(function (id) { $(id).style.backgroundImage = bg; $(id).style.fontSize = media.art ? '0' : ''; });
-    $('musT').textContent = media.title || 'Playing';
-    $('pPPI').innerHTML = media.state === 'playing' ? '<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
+    $('pmT').textContent = mm.title; $('pmA').textContent = mm.artist || mm.app;
+    tint(mm.art || '');
+    var bg = mm.art ? 'url("' + mm.art + '")' : 'none';
+    ['pmC', 'mcC'].forEach(function (id) { $(id).style.backgroundImage = bg; $(id).style.fontSize = mm.art ? '0' : ''; });
+    $('musT').textContent = mm.title || 'Playing';
+    $('pPPI').innerHTML = mm.state === 'playing' ? '<path d="M7 4h4v16H7zM13 4h4v16h-4z"/>' : '<path d="M7 4l13 8-13 8z"/>';
   }
   var hasW = !!wx;
   $('pWx').style.display = hasW ? 'flex' : 'none'; $('vPanel').classList.toggle('one', !(hasM || hasW));
@@ -227,7 +230,7 @@ setInterval(function () {            // new targets ~15x a second
 (function frame() {                  // snappy rise, softer fall, drawn every frame
   for (var i = 0; i < N; i++) cur[i] += (tgt[i] - cur[i]) * (tgt[i] > cur[i] ? .55 : .16);
   if (shown === 'music') setPills('mcP', cur);
-  if (shown && shown.indexOf('panel') === 0 && media) setPills('pmP', cur);
+  if (shown && shown.indexOf('panel') === 0) setPills('pmP', cur);
   requestAnimationFrame(frame);
 })();
 /* tint the pills with the cover's colour */
