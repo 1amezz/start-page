@@ -164,6 +164,10 @@ function build(d){
 function runUI(){document.querySelectorAll('.app').forEach(el=>{const s=el.querySelector('.st');if(!s)return;const on=!!run[el.dataset.k];s.textContent=on?'Open':'Launch';s.classList.toggle('on',on)});document.querySelectorAll('.pl').forEach(el=>el.classList.toggle('on',!!run[el.dataset.k]))}
 /* music */
 let mm=null,mAt=0;
+$('clock').style.cursor=$('cl').style.cursor=$('wx').style.cursor=$('cov').style.cursor=$('mt').style.cursor='pointer';$('mbar').style.cursor='pointer';
+$('clock').onclick=()=>act({app:'clock'});$('cl').onclick=()=>act({app:'claude'});$('wx').onclick=()=>act({app:'weather'});
+$('cov').onclick=$('mt').onclick=()=>home.launch({player:1});
+$('mbar').onclick=e=>{if(!mm||!mm.dur||mm.app==='Start')return;const r=$('mbar').getBoundingClientRect();const f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));home.seek(f*mm.dur);$('mfill').style.width=(f*100)+'%'};
 $('mp').onclick=()=>home.media('prev');$('mn').onclick=()=>home.media('next');$('mpp').onclick=()=>home.media('toggle');
 function musicUI(){
  if(!mm){$('mti').textContent='Nothing playing';$('mar').textContent='Open Spotify or Music';$('cov').innerHTML='♪';$('mfill').style.width='0';$('ppi').innerHTML='<path d="M8 5v14l11-7z"/>';return}

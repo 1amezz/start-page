@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('home', {
   raise: () => ipcRenderer.send('h-raise'),
   fav: u => ipcRenderer.invoke('h-fav', u),
   launch: t => ipcRenderer.send('h-launch', t),
+  seek: s => ipcRenderer.send('h-seek', s),
   media: c => ipcRenderer.send('h-media', c),
   mockOpen: p => ipcRenderer.send('h-mock-open', p),
   mockAdd: () => ipcRenderer.send('h-mock-add'),

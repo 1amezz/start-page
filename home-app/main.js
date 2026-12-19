@@ -29,6 +29,8 @@ const APPS = {
   safari: { n: 'Safari', sub: 'Browser', p: '/Applications/Safari.app', proc: 'Safari' },
   finder: { n: 'Finder', sub: 'Files', p: '/System/Library/CoreServices/Finder.app', proc: 'Finder' },
   settings: { n: 'Settings', sub: 'System', p: '/System/Applications/System Settings.app', proc: 'System Settings' },
+  clock: { n: 'Clock', sub: 'Time', p: '/System/Applications/Clock.app', proc: 'Clock' },
+  weather: { n: 'Weather', sub: 'Forecast', p: '/System/Applications/Weather.app', proc: 'Weather' },
   apps: { n: 'Apps', sub: 'All apps', p: '/System/Applications/Apps.app', proc: 'Apps' }
 };
 
@@ -136,10 +138,22 @@ async function pollWeather() {
 }
 
 /* ---- actions ---- */
+let isDockUp = true;
+setInterval(() => execFile('pgrep', ['-x', 'GlassDock'], (err) => { isDockUp = !err; }), 5000);
+ipcMain.on('h-seek', (e, secs) => {
+  secs = Number(secs); if (!isFinite(secs) || secs < 0) return;
+  if (safariMedia && (!asMedia || asMedia.state !== 'playing')) { safari.control('seek:' + secs, safariMedia, () => setTimeout(pollSafari, 150)); return; }
+  if (!asMedia) return;
+  execFile('osascript', ['-e', `tell application "${asMedia.app}" to set player position to ${secs}`], () => setTimeout(pollMedia, 250));
+});
 ipcMain.on('h-launch', (e, t) => {
   if (t && t.url && /^https?:\/\//.test(t.url)) shell.openExternal(t.url);
   else if (t && t.app && APPS[t.app]) execFile('open', [APPS[t.app].p]);
-  else if (t && t.search) execFile('open', ['-a', 'Spotlight']);
+  else if (t && t.search) { try { fs.writeFileSync(path.join(os.homedir(), '.glass-search'), String(Date.now())); } catch (e2) {} if (!isDockUp) execFile('open', ['-a', 'GlassDock']); }
+  else if (t && t.player) {
+    const m = (safariMedia && (!asMedia || asMedia.state !== 'playing')) ? safariMedia : asMedia;
+    execFile('open', ['-a', m && m.app ? m.app : 'Music']);
+  }
 });
 ipcMain.on('h-mock-open', (e, p) => { if (typeof p === 'string' && p.startsWith(MOCK_DIR)) shell.openPath(p); });
 ipcMain.on('h-ignore', (e, v) => { if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!!v, { forward: true }); });

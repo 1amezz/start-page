@@ -42,7 +42,8 @@ const CMDS = {
   next: "var b=document.querySelector('.ytp-next-button');if(b&&b.offsetParent){b.click()}else{var m=document.querySelector('video,audio');if(m&&isFinite(m.duration))m.currentTime=m.duration-0.1}"
 };
 function control(cmd, media, done) {
-  const js = CMDS[cmd]; if (!js || !media || !media.w) return;
+  let js = CMDS[cmd];
+  if (/^seek:[\d.]+$/.test(cmd)) js = "var v=[].slice.call(document.querySelectorAll('video,audio'));var m=v.filter(function(x){return !x.paused})[0]||v[0];if(m)m.currentTime=" + parseFloat(cmd.slice(5)); if (!js || !media || !media.w) return;
   execFile('osascript', ['-e', `tell application "Safari" to do JavaScript "${js.replace(/"/g, '\\"')}" in tab ${media.tab} of window ${media.w}`], { timeout: 5000 }, () => done && done());
 }
 module.exports = { poll, control };

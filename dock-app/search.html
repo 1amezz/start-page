@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}
+html,body{background:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;color:#fff;-webkit-user-select:none;overflow:hidden}
+#box{margin:10px;border-radius:22px;background:rgba(18,19,22,.94);border:1px solid rgba(255,255,255,.09);box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
+#top{display:flex;align-items:center;gap:12px;padding:0 18px;height:58px}
+#top svg{width:20px;height:20px;stroke:rgba(255,255,255,.55);fill:none;stroke-width:2;stroke-linecap:round;flex:none}
+#in{flex:1;background:none;border:0;outline:0;color:#fff;font-size:19px;font-weight:400;font-family:inherit}
+#in::placeholder{color:rgba(255,255,255,.35)}
+#res{border-top:1px solid rgba(255,255,255,.07);padding:6px;display:none}
+.r{display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:12px;font-size:14px}
+.r.s{background:rgba(255,255,255,.1)}
+.r img,.r .ic{width:28px;height:28px;border-radius:7px;flex:none;object-fit:contain}
+.r .ic{display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);font-size:14px}
+.r b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r span{margin-left:auto;font-size:11px;color:rgba(255,255,255,.4);white-space:nowrap;padding-left:10px}
+</style></head><body><div id="box"><div id="top"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="in" placeholder="Search apps, files, or the web" autofocus spellcheck="false" autocomplete="off"></div><div id="res"></div></div>
+<script>
+const $=id=>document.getElementById(id);let list=[],sel=0,seq=0;
+function draw(){const r=$('res');r.style.display=list.length?'block':'none';
+ r.innerHTML=list.map((x,i)=>'<div class="r'+(i===sel?' s':'')+'" data-i="'+i+'">'+(x.icon?'<img src="'+x.icon+'">':'<div class="ic">'+(x.glyph||'•')+'</div>')+'<b></b><span>'+x.kind+'</span></div>').join('');
+ [...r.children].forEach((el,i)=>el.querySelector('b').textContent=list[i].name);
+}
+async function run(){const q=$('in').value.trim(),my=++seq;if(!q){list=[];sel=0;draw();return}
+ const l=await sq.query(q);if(my!==seq)return;list=l;sel=0;draw()}
+$('in').oninput=run;
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){sq.close()}
+ else if(e.key==='ArrowDown'){e.preventDefault();if(list.length){sel=(sel+1)%list.length;draw()}}
+ else if(e.key==='ArrowUp'){e.preventDefault();if(list.length){sel=(sel-1+list.length)%list.length;draw()}}
+ else if(e.key==='Enter'&&list[sel]){sq.open(list[sel])}});
+$('res').onclick=e=>{const el=e.target.closest('.r');if(el)sq.open(list[+el.dataset.i])};
+sq.on('show',()=>{$('in').value='';list=[];sel=0;draw();$('in').focus()});
+</script></body></html>

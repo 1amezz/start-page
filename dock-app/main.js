@@ -133,7 +133,7 @@ function trayIcon() {
 ipcMain.on('dock-hover', (e, over) => setIgnore(!over));
 ipcMain.on('dock-menu', () => { if (tray) tray.popUpContextMenu(buildMenu()); });
 ipcMain.on('dock-launch', (e, id) => {
-  if (id === 'search') return execFile('open', ['-a', 'Spotlight']);
+  if (id === 'search') return showSearch();
   const it = ITEMS.find(i => i.id === id); if (!it) return;
   if (it.url) shell.openExternal(it.url);
   else if (it.trash) execFile('osascript', ['-e', 'tell application "Finder" to activate', '-e', 'tell application "Finder" to open trash']);
@@ -158,3 +158,57 @@ app.whenReady().then(async () => {
 });
 app.on('will-quit', () => { if (cfg.hideDock) { try { require('child_process').execSync('defaults delete com.apple.dock autohide-delay; killall Dock'); } catch (e) {} } });
 app.on('window-all-closed', e => e.preventDefault && e.preventDefault());
+
+
+/* ---- search ---- */
+// macOS will not launch Spotlight from another app, so the search button opens this small search window.
+const SIG = path.join(os.homedir(), '.glass-search');
+let swin = null, appList = null;
+function listApps() {
+  if (appList) return appList;
+  appList = [];
+  [ '/Applications', '/Applications/Utilities', '/System/Applications', '/System/Applications/Utilities', path.join(os.homedir(), 'Applications'), '/System/Library/CoreServices/Applications' ].forEach(d => {
+    try { fs.readdirSync(d).forEach(f => { if (f.endsWith('.app')) appList.push({ name: f.slice(0, -4), path: path.join(d, f) }); }); } catch (e) {}
+  });
+  setTimeout(() => { appList = null; }, 5 * 60 * 1000);
+  return appList;
+}
+function showSearch() {
+  const d = screen.getPrimaryDisplay().workArea;
+  if (!swin || swin.isDestroyed()) {
+    swin = new BrowserWindow({
+      width: 640, height: 400, x: Math.round(d.x + (d.width - 640) / 2), y: Math.round(d.y + d.height * 0.2),
+      frame: false, transparent: true, hasShadow: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false,
+      webPreferences: { preload: path.join(__dirname, 'search-preload.js'), contextIsolation: true }
+    });
+    swin.setAlwaysOnTop(true, 'screen-saver');
+    swin.loadFile(path.join(__dirname, 'search.html'));
+    swin.on('blur', () => { if (swin && !swin.isDestroyed()) swin.hide(); });
+  }
+  swin.setPosition(Math.round(d.x + (d.width - 640) / 2), Math.round(d.y + d.height * 0.2));
+  swin.show(); app.focus({ steal: true }); swin.focus();
+  swin.webContents.send('show');
+}
+ipcMain.on('sq-close', () => { if (swin && !swin.isDestroyed()) swin.hide(); });
+ipcMain.on('sq-open', (e, r) => {
+  if (swin && !swin.isDestroyed()) swin.hide();
+  if (!r) return;
+  if (r.kind === 'App') execFile('open', [r.path]);
+  else if (r.kind === 'Web' && /^https?:\/\//.test(r.url)) shell.openExternal(r.url);
+  else if (r.path) shell.openPath(r.path);
+});
+ipcMain.handle('sq-query', async (e, q) => {
+  q = String(q || '').slice(0, 200); const ql = q.toLowerCase(); const out = [];
+  const apps = listApps().filter(a => a.name.toLowerCase().includes(ql))
+    .sort((a, b) => (b.name.toLowerCase().startsWith(ql) - a.name.toLowerCase().startsWith(ql)) || a.name.length - b.name.length).slice(0, 5);
+  for (const a of apps) out.push({ name: a.name, kind: 'App', path: a.path, icon: await iconFor(a.path) });
+  const isUrl = /^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(q);
+  if (isUrl) out.push({ name: 'Open ' + q, kind: 'Web', glyph: '↗', url: /^https?:/i.test(q) ? q : 'https://' + q });
+  out.push({ name: 'Search the web for "' + q + '"', kind: 'Web', glyph: '🔍', url: 'https://www.google.com/search?q=' + encodeURIComponent(q) });
+  if (q.length >= 2) {
+    const files = await new Promise(res => execFile('mdfind', ['-onlyin', os.homedir(), '-name', q], { timeout: 2500 }, (err, o) => res(err ? [] : String(o).split('\n').filter(x => x && !/\/Library\//.test(x) && !x.endsWith('.app')).slice(0, 4))));
+    files.forEach(f => out.push({ name: path.basename(f), kind: 'File', path: f, glyph: '📄' }));
+  }
+  return out.slice(0, 10);
+});
+setInterval(() => { try { const m = fs.statSync(SIG).mtimeMs; if (m > (global.__sigM || 0)) { const first = global.__sigM === undefined; global.__sigM = m; if (!first) showSearch(); } } catch (e) { if (global.__sigM === undefined) global.__sigM = 0; } }, 300);
