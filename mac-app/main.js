@@ -31,10 +31,9 @@ function createWindow() {
     height: 760,
     minWidth: 380,
     minHeight: 320,
-    frame: false,                      // no title bar and no red/yellow/green buttons
-    transparent: true,                 // no window background: only the widgets are drawn
-    hasShadow: false,
-    backgroundColor: '#00000000',
+    titleBarStyle: 'hidden',           // a real macOS window: red / yellow / green buttons in our own title bar
+    trafficLightPosition: { x: 18, y: 17 },
+    backgroundColor: '#040505',
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, acceptFirstMouse: true, preload: path.join(__dirname, 'preload.js') }
   });
 
@@ -48,7 +47,7 @@ function createWindow() {
   const savePins = () => { try { fs.writeFileSync(pinFile, JSON.stringify(tabs.filter(t => t.pinned && t.url).map(t => ({ url: t.url, title: t.title })))); } catch (e) {} };
   const cur$ = () => tabs[cur];
   const stripOn = () => tabs.length > 1;
-  const viewRect = () => { const [w, h] = win.getContentSize(); const y = 88 + (stripOn() ? 38 : 0); return { x: 78, y, width: Math.max(120, w - 78 - 10), height: Math.max(120, h - y - 36) }; };
+  const viewRect = () => { const [w, h] = win.getContentSize(); const y = 88; return { x: 78, y, width: Math.max(120, w - 78), height: Math.max(120, h - y) }; };
   const tell = js => { if (!win.isDestroyed()) win.webContents.executeJavaScript(js).catch(() => {}); };
   const syncUrl = () => tell('window.__setUrl&&window.__setUrl(' + JSON.stringify(cur$().now || cur$().url || '') + ')');
   const push = () => tell('window.__tabs&&window.__tabs(' + JSON.stringify({ tabs: tabs.map(t => ({ t: t.title, v: !!t.view, p: !!t.pinned, h: (t.url ? new URL(t.url).hostname.replace(/^www\./, '') : (t.title || '?')).charAt(0).toUpperCase() })), cur }) + ')');
@@ -132,21 +131,6 @@ function createWindow() {
   });
 
   // Transparent areas pass clicks through to whatever is behind; the page turns this off over widgets.
-  win.setIgnoreMouseEvents(true, { forward: true });
-  // While Start sits in the background the page gets no mouse-move events, so check the cursor from here.
-  let busy = false;
-  const poll = setInterval(() => {
-    if (win.isDestroyed()) return clearInterval(poll);
-    if (busy || !win.isVisible()) return;
-    const p = screen.getCursorScreenPoint(), b = win.getContentBounds();
-    if (p.x < b.x || p.y < b.y || p.x >= b.x + b.width || p.y >= b.y + b.height) return;
-    if (cur$().view) { const r = viewRect(), x = p.x - b.x, y = p.y - b.y; if (x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height) { win.setIgnoreMouseEvents(false); return; } }
-    busy = true;
-    win.webContents.executeJavaScript('window.__hit?window.__hit(' + (p.x - b.x) + ',' + (p.y - b.y) + '):false')
-      .then(hit => { if (!win.isDestroyed()) win.setIgnoreMouseEvents(!hit, { forward: true }); })
-      .catch(() => {}).finally(() => { busy = false; });
-  }, 60);
-
   // ---- Now-playing bridge for the Island app (~/.island-media out, ~/.island-cmd in) ----
   const MEDIA_F = path.join(os.homedir(), '.island-media'), CMD_F = path.join(os.homedir(), '.island-cmd');
   const PROBE = `(async () => {
@@ -232,7 +216,7 @@ function createWindow() {
 
 ipcMain.on('start-ignore', (e, v) => {
   const w = BrowserWindow.fromWebContents(e.sender);
-  if (w && !w.isDestroyed()) w.setIgnoreMouseEvents(!!v, { forward: true });
+  /* real window now: never click-through */
 });
 
 ipcMain.on('start-minimize', e => { const w = BrowserWindow.fromWebContents(e.sender); if (w && !w.isDestroyed()) w.minimize(); });
