@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, nativeImage, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeImage, shell, dialog, Tray, Menu } = require('electron');
 const { execFile } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
 
@@ -136,6 +136,7 @@ ipcMain.on('h-launch', (e, t) => {
   else if (t && t.search) execFile('open', ['-a', 'Spotlight']);
 });
 ipcMain.on('h-mock-open', (e, p) => { if (typeof p === 'string' && p.startsWith(MOCK_DIR)) shell.openPath(p); });
+ipcMain.on('h-ignore', (e, v) => { if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!!v, { forward: true }); });
 ipcMain.on('h-mock-folder', () => { try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e2) {} shell.openPath(MOCK_DIR); });
 function addFiles(paths) {
   try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e) {}
@@ -155,10 +156,11 @@ ipcMain.on('h-mock-add', async () => {
 
 async function createWin() {
   win = new BrowserWindow({
-    width: 1180, height: 800, minWidth: 820, minHeight: 600, show: false,
-    titleBarStyle: 'hidden', trafficLightPosition: { x: 18, y: 18 }, backgroundColor: '#04070a',
+    width: 1060, height: 742, show: false, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false }
   });
+  win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
+  win.setIgnoreMouseEvents(true, { forward: true });
   win.loadFile('index.html');
   win.webContents.on('did-finish-load', async () => {
     const icons = {};
@@ -171,9 +173,29 @@ async function createWin() {
   win.webContents.on('will-navigate', e => e.preventDefault());
 }
 
+let tray;
+function trayIcon() {
+  const w = 36, h = 36, buf = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const on = (x >= 5 && x < 31 && y >= 6 && y < 30) && !(x >= 15 && x < 17 && y >= 6 && y < 30) && !(y >= 17 && y < 19 && x >= 15) ? 1 : 0;
+    const i = (y * w + x) * 4; buf[i] = 0; buf[i + 1] = 0; buf[i + 2] = 0; buf[i + 3] = on ? 255 : 0;
+  }
+  const img = nativeImage.createFromBitmap(buf, { width: w, height: h, scaleFactor: 2 }); img.setTemplateImage(true); return img;
+}
+function buildTray() {
+  tray = new Tray(trayIcon()); tray.setToolTip('Home');
+  const toggle = () => { if (win.isVisible()) win.hide(); else { win.show(); } };
+  tray.on('click', toggle);
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Show / hide Home', click: toggle },
+    { label: 'Open mockups folder', click: () => shell.openPath(MOCK_DIR) },
+    { label: 'Open at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked }) },
+    { type: 'separator' }, { label: 'Quit Home', click: () => app.quit() }
+  ]));
+}
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
 app.whenReady().then(() => {
-  createWin();
+  createWin(); buildTray(); if (app.dock) app.dock.hide();
   app.setLoginItemSettings({ openAtLogin: true });
   setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(emitMedia, 700);
   setInterval(() => pushMockups(false), 3000); setInterval(pollWeather, 15 * 60 * 1000);

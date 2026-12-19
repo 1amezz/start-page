@@ -1,12 +1,14 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Home</title><style>
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#04070a;color:#fff;font:500 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-body{background:radial-gradient(70% 45% at 50% 108%,rgba(90,130,160,.55),rgba(30,52,70,.25) 45%,transparent 72%),radial-gradient(90% 60% at 50% -10%,#0b141c,#04070a 70%),#04070a}
+html,body{width:100%;height:100%;overflow:hidden;background:transparent;color:#fff;font:500 12px -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:transparent}
 .beam{position:fixed;left:0;right:0;bottom:0;height:34%;background:repeating-conic-gradient(from 270deg at 50% 130%,rgba(120,160,190,.16) 0 3deg,transparent 3deg 9deg);-webkit-mask-image:linear-gradient(0deg,#000,transparent);mask-image:linear-gradient(0deg,#000,transparent);pointer-events:none}
 #drag{position:fixed;left:0;right:0;top:0;height:44px;-webkit-app-region:drag}
 #stage{position:absolute;left:50%;top:50%;width:1000px;height:700px;transform-origin:0 0}
 #panel{position:absolute;left:62px;top:62px;width:876px;height:566px;border-radius:30px;background:linear-gradient(180deg,#1f2124,#15171a);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 40px 90px rgba(0,0,0,.6)}
-#panel>*{position:absolute}
+#panel>*{position:absolute;-webkit-app-region:no-drag}
+#panel{-webkit-app-region:drag}
+.notch{-webkit-app-region:drag!important}.notch button{-webkit-app-region:no-drag}
 .tile{border-radius:18px;background:linear-gradient(180deg,#2e3135,#222528);box-shadow:inset 0 1px 0 rgba(255,255,255,.08);overflow:hidden}
 .ring{box-shadow:0 0 0 9px #1a1c1f,inset 0 1px 0 rgba(255,255,255,.08)}
 /* hero */
@@ -81,7 +83,7 @@ body{background:radial-gradient(70% 45% at 50% 108%,rgba(90,130,160,.55),rgba(30
 .pl img{width:16px;height:16px;border-radius:4px}
 .pl.on::after{content:"";width:5px;height:5px;border-radius:50%;background:#46e063;box-shadow:0 0 6px #46e063}
 </style></head><body>
-<div class="beam"></div><div id="drag"></div>
+
 <div id="stage"><div id="panel">
  <div id="hero"><div id="empty"><b>Your mockups</b><span>Drop images here, or tap + above</span></div><div id="chip" style="display:none"></div><div id="dots"></div></div>
  <div id="clock"><i></i><span id="ck"></span></div>
@@ -131,6 +133,7 @@ const hero=$('hero');
 ['dragenter','dragover'].forEach(e=>hero.addEventListener(e,ev=>{ev.preventDefault();hero.classList.add('drag')}));
 ['dragleave','drop'].forEach(e=>hero.addEventListener(e,ev=>{ev.preventDefault();hero.classList.remove('drag')}));
 hero.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)home.mockDrop(ev.dataTransfer.files)});
+let ign=true;addEventListener('mousemove',e=>{const el=document.elementFromPoint(e.clientX,e.clientY);const over=!!(el&&el.id!=='stage'&&el!==document.body&&el!==document.documentElement);if(over===ign){ign=!over;window.home&&home.ignore(ign)}});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
 /* tiles */
 function build(d){
