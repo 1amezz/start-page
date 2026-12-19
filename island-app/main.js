@@ -140,7 +140,7 @@ function create() {
   }, 80);
   win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); });
   setInterval(pollBattery, 1000);
-  setInterval(pollMedia, 2000); pollMedia(); setInterval(emitMedia, 110);
+  setInterval(pollMedia, 2000); pollMedia(); setInterval(emitMedia, 60);
   fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
   setInterval(() => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); }, 30000);   // lets stale states expire
 }

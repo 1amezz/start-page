@@ -161,7 +161,7 @@ function createWindow() {
         if (C.state === 'running') {
           const s = C.createMediaElementSource(v), a = C.createAnalyser(); a.fftSize = 64; s.connect(a); a.connect(C.destination);
           const d = new Uint8Array(a.frequencyBinCount);
-          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 5; i++) { let t = 0; for (let j = 0; j < 5; j++) t += d[i * 5 + j + 1]; o.push(Math.min(1, t / 5 / 200)); } return o; };
+          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 7; i++) { let t = 0; for (let j = 0; j < 4; j++) t += d[i * 4 + j + 1]; o.push(Math.min(1, t / 4 / 190)); } return o; };
         } else C.close();
       } catch (e) {}
     }
@@ -196,7 +196,7 @@ function createWindow() {
     if (!mTab || !mInfo || !mInfo.playing || !mTab.view || mTab.view.webContents.isDestroyed()) return;
     let lv = null; try { lv = await mTab.view.webContents.executeJavaScript('window.__lvl?window.__lvl():null'); } catch (e) {}
     writeMedia(lv);
-  }, 110);
+  }, 60);
   let lastCmd = Date.now();
   fs.watchFile(CMD_F, { interval: 250 }, () => {
     try {
