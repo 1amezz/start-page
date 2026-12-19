@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, systemPreferences, clipboard } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, systemPreferences, clipboard, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -184,6 +184,9 @@ function create() {
   setInterval(pollBattery, 1000);
   setInterval(pollWeather, 15 * 60 * 1000); pollWeather();
   setInterval(pollClipboard, 350);
+  // unlock animation: when you unlock the Mac (password or Touch ID), and once after logging in
+  powerMonitor.on('unlock-screen', () => { if (win && !win.isDestroyed()) win.webContents.send('unlock'); });
+  if (os.uptime() < 600) setTimeout(() => { if (win && !win.isDestroyed()) win.webContents.send('unlock'); }, 2500);
   setInterval(pollMedia, 3000); pollMedia();
   // Spotify and Music announce every play/pause/track change: react the instant they do
   [['com.spotify.client.PlaybackStateChanged', 'Spotify'], ['com.apple.Music.playerInfo', 'Music'], ['com.apple.iTunes.playerInfo', 'Music']].forEach(([n, appName]) => {
