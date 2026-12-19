@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, systemPreferences } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -115,7 +115,7 @@ ipcMain.on('island-media', (e, cmd) => {
   if (!curMedia || !['prev', 'next', 'playpause'].includes(cmd)) return;
   if (curMedia.app === 'Start') { try { fs.writeFileSync(CMD_F, JSON.stringify({ cmd, ts: Date.now() })); } catch (e2) {} return; }
   const verb = { prev: 'previous track', next: 'next track', playpause: 'playpause' }[cmd];
-  execFile('osascript', ['-e', `tell application "${curMedia.app}" to ${verb}`], () => setTimeout(pollMedia, 250));
+  execFile('osascript', ['-e', `tell application "${curMedia.app}" to ${verb}`], () => { setTimeout(pollMedia, 80); setTimeout(pollMedia, 500); });
 });
 
 /* ---- weather: Open-Meteo (no key). Location comes from your IP once, then is saved in ~/.island-loc.json (edit it to change city) ---- */
@@ -163,8 +163,21 @@ function create() {
   win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); if (lastWx) win.webContents.send('weather', lastWx); });
   setInterval(pollBattery, 1000);
   setInterval(pollWeather, 15 * 60 * 1000); pollWeather();
-  setInterval(pollMedia, 2000); pollMedia(); setInterval(emitMedia, 60);
-  fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
+  setInterval(pollMedia, 3000); pollMedia();
+  // Spotify and Music announce every play/pause/track change: react the instant they do
+  [['com.spotify.client.PlaybackStateChanged', 'Spotify'], ['com.apple.Music.playerInfo', 'Music'], ['com.apple.iTunes.playerInfo', 'Music']].forEach(([n, appName]) => {
+    try {
+      systemPreferences.subscribeNotification(n, (ev, ui) => {
+        try {
+          const st = ui && String(ui['Player State'] || '').toLowerCase();
+          if (st === 'playing' || st === 'paused') asMedia = { app: appName, state: st, title: ui.Name || (asMedia && asMedia.title) || '', artist: ui.Artist || (asMedia && asMedia.artist) || '', art: (asMedia && asMedia.app === appName && asMedia.title === ui.Name) ? asMedia.art : '' };
+          else if (st === 'stopped') asMedia = null;
+        } catch (e) {}
+        emitMedia(); setTimeout(pollMedia, 60);
+      });
+    } catch (e) {}
+  }); setInterval(emitMedia, 60);
+  fs.watchFile(STATE, { interval: 100 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
   setInterval(() => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); }, 30000);   // lets stale states expire
 }
 

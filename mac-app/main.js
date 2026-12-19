@@ -191,7 +191,7 @@ function createWindow() {
       mTab = idx >= 0 ? tabs[idx] : null; mInfo = idx >= 0 ? res[idx] : null;
       if (!mInfo || !mInfo.playing) writeMedia(null);
     } catch (e) {} finally { scanning = false; }
-  }, 1000);
+  }, 350);
   const lvl = setInterval(async () => {
     if (win.isDestroyed()) return clearInterval(lvl);
     if (!mTab || !mInfo || !mInfo.playing || !mTab.view || mTab.view.webContents.isDestroyed()) return;
@@ -199,7 +199,7 @@ function createWindow() {
     writeMedia(lv);
   }, 60);
   let lastCmd = Date.now();
-  fs.watchFile(CMD_F, { interval: 250 }, () => {
+  fs.watchFile(CMD_F, { interval: 80 }, () => {
     try {
       const c = JSON.parse(fs.readFileSync(CMD_F, 'utf8')); if (!c || c.ts <= lastCmd) return; lastCmd = c.ts;
       if (!mTab || !mTab.view || mTab.view.webContents.isDestroyed()) return;
