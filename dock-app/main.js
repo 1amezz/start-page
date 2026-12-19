@@ -26,6 +26,7 @@ let win, tray, icons = {}, trashFull = false;
 function sh(cmd) { return new Promise(r => exec(cmd, { timeout: 8000 }, (e, o) => r(e ? '' : String(o)))); }
 
 async function iconFor(file) {
+  try { file = require('fs').realpathSync(file); } catch (e) {}
   try {
     const img = await nativeImage.createThumbnailFromPath(file, { width: 256, height: 256 });
     if (img && !img.isEmpty()) return img.toDataURL();

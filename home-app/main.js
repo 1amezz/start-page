@@ -36,6 +36,7 @@ let win;
 const send = (ch, d) => { if (win && !win.isDestroyed()) win.webContents.send(ch, d); };
 
 async function iconFor(file) {
+  try { file = require('fs').realpathSync(file); } catch (e) {}
   try { const i = await nativeImage.createThumbnailFromPath(file, { width: 128, height: 128 }); if (i && !i.isEmpty()) return i.toDataURL(); } catch (e) {}
   try { const i = await app.getFileIcon(file, { size: 'large' }); if (i && !i.isEmpty()) return i.toDataURL(); } catch (e) {}
   return '';
