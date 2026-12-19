@@ -162,7 +162,7 @@ function createWindow() {
           const s = C.createMediaElementSource(v), a = C.createAnalyser(); a.fftSize = 512; s.connect(a); a.connect(C.destination);
           const d = new Uint8Array(a.frequencyBinCount); a.smoothingTimeConstant = 0.55;
           const edges = [1, 2, 4, 7, 12, 22, 45, 110], pk = [30, 30, 30, 30, 30, 30, 30], av = [0, 0, 0, 0, 0, 0, 0];
-          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 7; i++) { let t = 0; const n = edges[i + 1] - edges[i]; for (let j = edges[i]; j < edges[i + 1]; j++) t += d[j]; t /= n; pk[i] = Math.max(t, pk[i] * 0.992, 30); av[i] = av[i] * 0.88 + t * 0.12; o.push(Math.max(0, Math.min(1, (t / pk[i]) * 0.5 + ((t - av[i]) / pk[i]) * 2.4 + 0.08))); } return o; };
+          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 7; i++) { let t = 0; const n = edges[i + 1] - edges[i]; for (let j = edges[i]; j < edges[i + 1]; j++) t += d[j]; t /= n; pk[i] = Math.max(t, pk[i] * 0.992, 30); av[i] = av[i] * 0.88 + t * 0.12; o.push(Math.max(0, Math.min(1, (t / pk[i]) * 0.5 + ((t - av[i]) / pk[i]) * (i < 3 ? 4.2 : 2) + (i < 3 ? 0.04 : 0.02)))); } return o; };
         } else C.close();
       } catch (e) {}
     }

@@ -75,7 +75,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 
   <div class="v c" id="vChg"><svg class="bolt" id="chgBolt" viewBox="0 0 24 24" fill="var(--col,var(--g))"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span class="num" id="chgN" style="color:var(--col,var(--g))">76</span></div>
 
-  <div class="v c" id="vMusic"><div class="cover" id="mcC">♪</div><span class="mid" id="musT">Playing</span><div class="pills" id="mcP" data-min="4" data-max="28"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+  <div class="v c" id="vMusic"><div class="cover" id="mcC">♪</div><span class="mid" id="musT">Playing</span><div class="pills" id="mcP" data-min="4" data-max="19"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 
   <div class="v bat c" id="vBat"><div class="track"><div class="fill" id="fillB" style="width:76%"></div><div class="handle" id="handleB" style="left:76%"><svg width="13" height="13" viewBox="0 0 24 24" fill="#fff" style="opacity:.8"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span id="handleN">76</span></div></div><span class="eta" id="etaB">~15m</span></div>
 
@@ -87,7 +87,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
       <button class="btn go" id="pGo" title="Start"><svg id="pGoI" width="16" height="16" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button></div>
     <div class="chips" id="chips"></div>
     <div class="mini" id="pBat"><svg class="bolt" id="pBolt" viewBox="0 0 24 24" fill="var(--col,var(--g))" style="width:14px;height:14px"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span class="num" id="pBatN" style="color:var(--col,var(--g));min-width:34px">76%</span><div class="track" style="flex:1"><div class="fill" id="pFill" style="width:76%"></div></div><span class="eta" id="pEta" style="min-width:60px;font-size:12px">~15m</span></div>
-    <div class="mus" id="pMusic" style="display:none"><div class="stat"><div class="cover lg" id="pmC">♪</div><div class="t" style="flex:1"><span class="mt" id="pmT"></span><span class="ma" id="pmA"></span></div><div class="pills lg" id="pmP" data-min="5" data-max="40"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    <div class="mus" id="pMusic" style="display:none"><div class="stat"><div class="cover lg" id="pmC">♪</div><div class="t" style="flex:1"><span class="mt" id="pmT"></span><span class="ma" id="pmA"></span></div><div class="pills lg" id="pmP" data-min="5" data-max="28"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="ctl"><button class="btn" id="pPrev" title="Previous"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M6 5h2.5v14H6zM20 5v14L9.5 12z"/></svg></button>
       <button class="btn go" id="pPP" title="Play / pause"><svg id="pPPI" width="15" height="15" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button>
       <button class="btn" id="pNext" title="Next"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M15.5 5H18v14h-2.5zM4 5l10.5 7L4 19z"/></svg></button></div></div>
@@ -204,7 +204,7 @@ function setPills(id, vals) {
 }
 setInterval(function () {            // new targets ~15x a second
   if (!media || media.state !== 'playing') { for (var i = 0; i < N; i++) tgt[i] = 0; return; }
-  if (Date.now() - lvlAt < 500 && lvlRaw) { var r = resample(lvlRaw); for (var i = 0; i < N; i++) tgt[i] = Math.min(1, Math.pow(r[i], .9) * 1.15); }
+  if (Date.now() - lvlAt < 500 && lvlRaw) { var r = resample(lvlRaw); var bass = Math.max(r[0], r[1], r[2] * .9); for (var i = 0; i < N; i++) tgt[i] = Math.min(1, Math.pow(r[i], .9) * .8 + bass * Math.max(0, .5 - i * .06)); }
   else for (var j = 0; j < N; j++) { synth[j] = Math.max(.1, Math.min(1, synth[j] + (Math.random() - .5) * 1.1)); tgt[j] = synth[j]; }
 }, 70);
 (function frame() {                  // snappy rise, softer fall, drawn every frame
