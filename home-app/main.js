@@ -16,17 +16,17 @@ const DEF = {
     { n: 'GitHub', u: 'https://github.com', c: '#8b949e' }, { n: 'Claude', u: 'https://claude.ai', c: '#d97757' }
   ],
   tiles: ['claude', 'messages', 'facetime', 'appstore'],
-  pills: ['start', 'finder', 'settings', 'apps']
+  pills: ['safari', 'finder', 'settings', 'apps']
 };
 let cfg = Object.assign({}, DEF, { scale: 0.85 });
-try { cfg = Object.assign({}, DEF, JSON.parse(fs.readFileSync(CFG, 'utf8'))); } catch (e) { try { fs.writeFileSync(CFG, JSON.stringify(DEF, null, 2)); } catch (e2) {} }
+try { cfg = Object.assign({}, DEF, JSON.parse(fs.readFileSync(CFG, 'utf8'))); cfg.pills = (cfg.pills || DEF.pills).map(k => k === 'start' ? 'safari' : k); } catch (e) { try { fs.writeFileSync(CFG, JSON.stringify(DEF, null, 2)); } catch (e2) {} }
 
 const APPS = {
   claude: { n: 'Claude', sub: 'Ask anything', p: '/Applications/Claude.app', proc: 'Claude' },
   messages: { n: 'Messages', sub: 'Texts & iMessage', p: '/System/Applications/Messages.app', proc: 'Messages' },
   facetime: { n: 'FaceTime', sub: 'Video calls', p: '/System/Applications/FaceTime.app', proc: 'FaceTime' },
   appstore: { n: 'App Store', sub: 'Get apps', p: '/System/Applications/App Store.app', proc: 'App Store' },
-  start: { n: 'Start', sub: 'Browser', p: '/Applications/Start.app', proc: 'Start' },
+  safari: { n: 'Safari', sub: 'Browser', p: '/Applications/Safari.app', proc: 'Safari' },
   finder: { n: 'Finder', sub: 'Files', p: '/System/Library/CoreServices/Finder.app', proc: 'Finder' },
   settings: { n: 'Settings', sub: 'System', p: '/System/Applications/System Settings.app', proc: 'System Settings' },
   apps: { n: 'Apps', sub: 'All apps', p: '/System/Applications/Apps.app', proc: 'Apps' }
@@ -74,6 +74,9 @@ function pollRunning() {
 
 /* ---- now playing ---- */
 const PLAYERS = [['Spotify', '/Applications/Spotify.app'], ['Music', '/System/Applications/Music.app']];
+const safari = require('./safari-media');
+let safariMedia = null;
+function pollSafari() { safari.poll(r => { safariMedia = (r && r !== 'blocked') ? r : null; }); }
 let asMedia = null;
 function pollMedia() {
   const found = []; let pending = 0;
@@ -106,13 +109,15 @@ function emitMedia() {
   const y = readStart();
   if (y && y.title && (!asMedia || asMedia.state !== 'playing' || y.state === 'playing')) {
     send('media', { app: 'Start', state: y.state || 'paused', title: y.title, artist: y.artist || '', art: y.art || '', pos: y.pos || 0, dur: y.dur || 0 });
-  } else send('media', asMedia);
+  } else if (safariMedia && (!asMedia || asMedia.state !== 'playing')) send('media', safariMedia);
+  else send('media', asMedia);
 }
 ipcMain.on('h-media', (e, c) => {
   if (!['prev', 'next', 'toggle'].includes(c)) return;
   const y = readStart();
   const useStart = y && y.title && (!asMedia || asMedia.state !== 'playing' || y.state === 'playing');
   if (useStart) { try { fs.writeFileSync(CMD_F, JSON.stringify({ cmd: c === 'toggle' ? 'playpause' : c === 'prev' ? 'previous' : 'next', ts: Date.now() })); } catch (e2) {} return; }
+  if (safariMedia && (!asMedia || asMedia.state !== 'playing')) { safari.control(c === 'toggle' ? 'playpause' : c, safariMedia, () => setTimeout(pollSafari, 150)); return; }
   if (!asMedia) return;
   const verb = c === 'toggle' ? 'playpause' : c === 'prev' ? 'previous track' : 'next track';
   execFile('osascript', ['-e', `tell application "${asMedia.app}" to ${verb}`], () => setTimeout(pollMedia, 250));
@@ -227,7 +232,7 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   createWin(); buildTray(); if (app.dock) app.dock.hide();
   app.setLoginItemSettings({ openAtLogin: true });
-  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(emitMedia, 700);
+  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(pollSafari, 2500); pollSafari(); setInterval(emitMedia, 700);
   setInterval(() => pushMockups(false), 3000); setInterval(pollWeather, 15 * 60 * 1000);
 });
 app.on('activate', () => { if (!win || win.isDestroyed()) createWin(); else win.show(); });

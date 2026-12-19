@@ -9,7 +9,7 @@ const saveCfg = () => { try { fs.writeFileSync(CFG, JSON.stringify(cfg)); } catc
 
 const CT = '/System/Library/CoreServices/CoreTypes.bundle/Contents/Resources/';
 const ITEMS = [
-  { id: 'start', label: 'Start', app: '/Applications/Start.app' },
+  { id: 'safari', label: 'Safari', app: '/Applications/Safari.app' },
   { id: 'messages', label: 'Messages', app: '/System/Applications/Messages.app' },
   { id: 'facetime', label: 'FaceTime', app: '/System/Applications/FaceTime.app' },
   { id: 'appstore', label: 'App Store', app: '/System/Applications/App Store.app' },
