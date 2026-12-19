@@ -8,12 +8,12 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 #box{position:relative}
 #clip{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
 @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
-#gl{position:absolute;inset:-5px;border-radius:30px;opacity:0;pointer-events:none;filter:blur(13px);transition:opacity .6s ease,border-radius .5s;
+#gl{position:absolute;inset:-2px;border-radius:30px;opacity:0;pointer-events:none;filter:blur(6px);transition:opacity .6s ease,border-radius .5s;
   background:conic-gradient(from var(--ang),var(--gc,#fff) 0deg,transparent 75deg,transparent 170deg,var(--gc,#fff) 215deg,transparent 285deg,var(--gc,#fff) 360deg);animation:gspin 3s linear infinite}
 #gl.on{opacity:.9}
 @keyframes gspin{to{--ang:360deg}}
 #pill{position:relative;background:#000;width:96px;height:34px;border-radius:17px;cursor:pointer;
-  box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.07),0 0 30px var(--halo,transparent);
+  box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.07),0 0 14px var(--halo,transparent);
   transition:width .5s cubic-bezier(.34,1.45,.5,1),height .5s cubic-bezier(.34,1.45,.5,1),border-radius .5s cubic-bezier(.34,1.45,.5,1),box-shadow .6s ease}
 #pill::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;
   background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 38%)}
@@ -255,7 +255,7 @@ function render() {
   if (key !== shown) {
     if (shown !== null) { pill.classList.remove('jelly'); void pill.offsetWidth; pill.classList.add('jelly'); }
     shown = key;
-    $('gl').style.borderRadius = (SIZES[mode][2] + 5) + 'px';
+    $('gl').style.borderRadius = (SIZES[mode][2] + 2) + 'px';
     var s = SIZES[mode].slice(); if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 232; } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
     for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
   }
