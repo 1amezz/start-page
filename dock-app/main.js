@@ -255,3 +255,26 @@ ipcMain.on('dock-item-menu', (e, id) => {
   Menu.buildFromTemplate(m).popup();
 });
 app.whenReady().then(() => { setTimeout(pollRunning, 1200); setInterval(pollRunning, 2000); });
+
+/* ---- hide the dock while another app is full screen ---- */
+const FS_JS = `ObjC.import('CoreGraphics'); ObjC.import('AppKit');
+var list = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(0x1 | 0x10, 0)));
+var scr = $.NSScreen.mainScreen.frame, W = scr.size.width, H = scr.size.height, out = [];
+list.forEach(function (w) {
+  var b = w.kCGWindowBounds; if (!b || w.kCGWindowLayer !== 0) return;
+  if (Math.abs(b.X) < 2 && Math.abs(b.Y) < 2 && Math.abs(b.Width - W) < 3 && Math.abs(b.Height - H) < 3) out.push(w.kCGWindowOwnerName);
+});
+out.join(',');`;
+let fsHidden = false, fsBusy = false;
+function pollFullscreen() {
+  if (fsBusy) return; fsBusy = true;
+  execFile('osascript', ['-l', 'JavaScript', '-e', FS_JS], { timeout: 4000 }, (err, out) => {
+    fsBusy = false;
+    if (err || !win || win.isDestroyed()) return;
+    const owners = String(out).trim().split(',').filter(x => x && !/^(GlassDock|Island|Home|Flow|Electron|Dock|Window Server|Wallpaper)/i.test(x));
+    const full = owners.length > 0;
+    if (full && !fsHidden) { fsHidden = true; win.hide(); }
+    else if (!full && fsHidden) { fsHidden = false; win.showInactive(); }
+  });
+}
+app.whenReady().then(() => setInterval(pollFullscreen, 1000));
