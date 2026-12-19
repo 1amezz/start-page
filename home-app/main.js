@@ -82,12 +82,22 @@ let safariMedia = null;
 function pollSafari() { safari.poll(r => { safariMedia = (r && r !== 'blocked') ? r : null; }); }
 
 // The YouTube web app (made with Safari's Add to Dock) holds a "HTMLMediaElement playback" power assertion while a video plays.
+const WIN_JS = `ObjC.import('CoreGraphics');
+var l = ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(0x1, 0)));
+var t = ''; l.forEach(function (w) { if (!t && w.kCGWindowOwnerName === 'YouTube' && w.kCGWindowLayer === 0 && w.kCGWindowName) t = w.kCGWindowName; });
+t;`;
 let webAppMedia = null;
 function pollWebApp() {
   execFile('pmset', ['-g', 'assertions'], { timeout: 3000 }, (err, out) => {
     if (err) return;
     const playing = /\(Web App\):[^\n]*HTMLMediaElement playback/.test(String(out));
-    webAppMedia = playing ? { app: 'YouTube', state: 'playing', title: 'YouTube', artist: 'Playing in the YouTube app', art: '', pos: 0, dur: 0 } : null;
+    if (!playing) { webAppMedia = null; return; }
+    // the window title is the video title; reading it needs Screen Recording permission for this app
+    execFile('osascript', ['-l', 'JavaScript', '-e', WIN_JS], { timeout: 4000 }, (e2, o2) => {
+      let t = e2 ? '' : String(o2).trim();
+      t = t.replace(/\s*[-–|]\s*YouTube\s*$/i, '').trim();
+      webAppMedia = { app: 'YouTube', state: 'playing', title: t && t.toLowerCase() !== 'youtube' ? t : 'YouTube', artist: t ? 'YouTube' : 'Playing in the YouTube app', art: '', pos: 0, dur: 0 };
+    });
   });
 }
 let asMedia = null;
@@ -259,7 +269,7 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   createWin(); buildTray(); if (app.dock) app.dock.hide();
   app.setLoginItemSettings({ openAtLogin: true });
-  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(pollSafari, 2500); pollSafari(); setInterval(pollWebApp, 2500); pollWebApp(); setInterval(emitMedia, 700);
+  setInterval(pollState, 1000); setInterval(pollRunning, 4000); setInterval(pollMedia, 2500); setInterval(pollSafari, 2500); pollSafari(); setInterval(pollWebApp, 2500); pollWebApp(); setTimeout(() => { try {   const { systemPreferences, desktopCapturer } = require('electron');   if (systemPreferences.getMediaAccessStatus('screen') !== 'granted') desktopCapturer.getSources({ types: ['window'], thumbnailSize: { width: 1, height: 1 } }).catch(() => {}); } catch (e) {} }, 6000); setInterval(emitMedia, 700);
   setInterval(() => pushMockups(false), 3000); setInterval(pollWeather, 15 * 60 * 1000);
 });
 app.on('activate', () => { if (!win || win.isDestroyed()) createWin(); else win.show(); });
