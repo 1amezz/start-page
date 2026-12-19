@@ -48,7 +48,7 @@ async function iconFor(file) {
 function mockups() {
   try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e) {}
   let list = [];
-  try { list = fs.readdirSync(MOCK_DIR).filter(f => /\.(png|jpe?g|webp|gif)$/i.test(f)).sort(); } catch (e) {}
+  try { list = fs.readdirSync(MOCK_DIR).filter(f => /\.(png|jpe?g|webp|gif|mp4|m4v|mov|webm)$/i.test(f)).sort(); } catch (e) {}
   return list.map(f => ({ name: f.replace(/\.[^.]+$/, ''), path: path.join(MOCK_DIR, f), url: 'file://' + encodeURI(path.join(MOCK_DIR, f)).replace(/#/g, '%23') }));
 }
 let lastMockKey = '';
@@ -181,7 +181,7 @@ ipcMain.on('h-mock-folder', () => { try { fs.mkdirSync(MOCK_DIR, { recursive: tr
 function addFiles(paths) {
   try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e) {}
   (paths || []).forEach(p => {
-    if (!/\.(png|jpe?g|webp|gif)$/i.test(p)) return;
+    if (!/\.(png|jpe?g|webp|gif|mp4|m4v|mov|webm)$/i.test(p)) return;
     let dest = path.join(MOCK_DIR, path.basename(p)), n = 1;
     while (fs.existsSync(dest)) dest = path.join(MOCK_DIR, path.basename(p).replace(/(\.[^.]+)$/, ' ' + (++n) + '$1'));
     try { fs.copyFileSync(p, dest); } catch (e) {}
@@ -190,7 +190,7 @@ function addFiles(paths) {
 }
 ipcMain.on('h-mock-drop', (e, paths) => addFiles(paths));
 ipcMain.on('h-mock-add', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Add mockups', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }] });
+  const r = await dialog.showOpenDialog(win, { title: 'Add mockups', properties: ['openFile', 'multiSelections'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'mp4', 'm4v', 'mov', 'webm'] }] });
   if (!r.canceled) addFiles(r.filePaths);
 });
 
