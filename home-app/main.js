@@ -137,6 +137,25 @@ ipcMain.on('h-launch', (e, t) => {
 });
 ipcMain.on('h-mock-open', (e, p) => { if (typeof p === 'string' && p.startsWith(MOCK_DIR)) shell.openPath(p); });
 ipcMain.on('h-ignore', (e, v) => { if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!!v, { forward: true }); });
+const favCache = {};
+ipcMain.handle('h-fav', async (e, u) => {
+  try {
+    const o = new URL(u); if (o.protocol !== 'https:') return '';
+    if (favCache[o.host] !== undefined) return favCache[o.host];
+    for (const p of ['/apple-touch-icon.png', '/favicon.ico']) {
+      try {
+        const r = await fetch(o.origin + p, { signal: AbortSignal.timeout(5000) });
+        if (!r.ok) continue;
+        const ct = r.headers.get('content-type') || 'image/png';
+        if (!/image/.test(ct)) continue;
+        const b = Buffer.from(await r.arrayBuffer());
+        if (b.length > 400000) continue;
+        return (favCache[o.host] = 'data:' + ct + ';base64,' + b.toString('base64'));
+      } catch (e2) {}
+    }
+  } catch (e) {}
+  return '';
+});
 ipcMain.on('h-raise', () => { if (win && !win.isDestroyed()) { app.focus({ steal: true }); win.show(); win.moveTop(); } });
 ipcMain.on('h-mock-folder', () => { try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e2) {} shell.openPath(MOCK_DIR); });
 function addFiles(paths) {

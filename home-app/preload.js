@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('home', {
   ignore: v => ipcRenderer.send('h-ignore', !!v),
   raise: () => ipcRenderer.send('h-raise'),
+  fav: u => ipcRenderer.invoke('h-fav', u),
   launch: t => ipcRenderer.send('h-launch', t),
   media: c => ipcRenderer.send('h-media', c),
   mockOpen: p => ipcRenderer.send('h-mock-open', p),

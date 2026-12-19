@@ -60,6 +60,8 @@ body{background:transparent}
 #sg{position:absolute;left:10px;right:10px;top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px 6px}
 .site{display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;font-size:8.5px;color:rgba(255,255,255,.65)}
 .site i{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 4px 10px rgba(0,0,0,.35);transition:transform .2s}
+.site img{width:28px;height:28px;border-radius:9px;box-shadow:0 4px 10px rgba(0,0,0,.35);transition:transform .2s}
+.site:hover img{transform:translateY(-2px) scale(1.06)}
 .site:hover i{transform:translateY(-2px) scale(1.06)}
 /* weather */
 #wx{left:704px;top:379px;width:163px;height:176px}
@@ -109,6 +111,18 @@ const $=id=>document.getElementById(id);
 function fit(){const k=Math.min(innerWidth/940,innerHeight/660);const s=$('stage');s.style.transform='translate('+(-470*k)+'px,'+(-330*k)+'px) scale('+k+')'}
 addEventListener('resize',fit);fit();
 let apps={},icons={},run={},slides=[],idx=0,paused=false,timer=null,cur=0;
+
+const GHP='M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z';
+const SV={
+ youtube:'<rect width="100" height="100" rx="22" fill="#fff"/><rect x="11" y="27" width="78" height="46" rx="14" fill="#f00"/><path d="M42 38v24l22-12z" fill="#fff"/>',
+ gmail:'<rect width="100" height="100" rx="22" fill="#fff"/><path d="M18 74V32" stroke="#4285f4" stroke-width="10" stroke-linecap="round"/><path d="M82 74V32" stroke="#34a853" stroke-width="10" stroke-linecap="round"/><path d="M18 32l32 24 32-24" fill="none" stroke="#ea4335" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>',
+ maps:'<rect width="100" height="100" rx="22" fill="#fff"/><path d="M50 12c-15 0-26 11-26 26 0 19 26 50 26 50s26-31 26-50c0-15-11-26-26-26z" fill="#ea4335"/><circle cx="50" cy="38" r="10" fill="#fff"/>',
+ drive:'<rect width="100" height="100" rx="22" fill="#fff"/><path d="M36 16h28l26 46H62z" fill="#fbbc04"/><path d="M36 16L10 62l14 24 26-46z" fill="#0f9d58"/><path d="M24 86h52l14-24H38z" fill="#4285f4"/>',
+ github:'<rect width="100" height="100" rx="22" fill="#161b22"/><g transform="translate(14 14) scale(4.5)"><path fill="#fff" d="'+GHP+'"/></g>',
+ claude:'<rect width="100" height="100" rx="22" fill="#d97757"/><g stroke="#fff" stroke-width="8" stroke-linecap="round"><path d="M50 22v56M22 50h56M30 30l40 40M70 30L30 70"/></g>'
+};
+function siteKey(x){const u=(x.u||'').toLowerCase();return u.includes('youtube')?'youtube':u.includes('mail.google')?'gmail':u.includes('maps.google')?'maps':u.includes('drive.google')?'drive':u.includes('github')?'github':u.includes('claude.ai')?'claude':''}
+const svgURI=k=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">'+SV[k]+'</svg>');
 const act=a=>window.home&&home.launch(a);
 function tick(){const d=new Date();$('ck').textContent=d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})+' · '+d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
  const s=new Date(d);s.setHours(0,0,0,0);const p=Math.round((d-s)/864e5*100);$('dpf').style.width=p+'%';$('dpt').textContent='Day '+p+'%'}
@@ -143,7 +157,8 @@ function build(d){
  const bot=$('bot');bot.innerHTML='';
  d.cfg.pills.slice(0,4).forEach(k=>{const a=apps[k];if(!a)return;const b=document.createElement('button');b.className='pl';b.dataset.k=k;b.innerHTML='<img src="'+(icons[k]||'')+'">'+a.n;b.onclick=()=>act({app:k});bot.appendChild(b)});
  const s=document.createElement('button');s.className='cb';s.title='Search';s.innerHTML='<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>';s.onclick=()=>act({search:1});bot.appendChild(s);
- $('sg').innerHTML=d.cfg.sites.slice(0,6).map((x,i)=>'<div class="site" data-i="'+i+'"><i style="background:linear-gradient(160deg,'+x.c+','+x.c+'99)">'+x.n[0]+'</i>'+x.n+'</div>').join('');
+ $('sg').innerHTML=d.cfg.sites.slice(0,6).map((x,i)=>'<div class="site" data-i="'+i+'">'+(siteKey(x)?'<img src="'+svgURI(siteKey(x))+'">':'<i style="background:linear-gradient(160deg,'+x.c+','+x.c+'99)">'+x.n[0]+'</i>')+x.n+'</div>').join('');
+ d.cfg.sites.slice(0,6).forEach((x,i)=>{if(!siteKey(x)&&x.u&&window.home&&home.fav)home.fav(x.u).then(u=>{if(u){const el=$('sg').children[i];if(el&&el.querySelector('i')){const im=document.createElement('img');im.src=u;el.replaceChild(im,el.querySelector('i'))}}})});
  $('sg').onclick=e=>{const el=e.target.closest('.site');if(el)act({url:d.cfg.sites[+el.dataset.i].u})};
 }
 function runUI(){document.querySelectorAll('.app').forEach(el=>{const s=el.querySelector('.st');if(!s)return;const on=!!run[el.dataset.k];s.textContent=on?'Open':'Launch';s.classList.toggle('on',on)});document.querySelectorAll('.pl').forEach(el=>el.classList.toggle('on',!!run[el.dataset.k]))}
