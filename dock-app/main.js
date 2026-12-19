@@ -58,7 +58,7 @@ function setIgnore(ignore) { if (win) win.setIgnoreMouseEvents(ignore, { forward
 
 function place() {
   const d = screen.getPrimaryDisplay(), b = d.bounds;
-  const W = 900, H = 190;
+  const W = Math.min(b.width, 1600), H = 190;
   win.setBounds({ x: Math.round(b.x + (b.width - W) / 2), y: b.y + b.height - H, width: W, height: H });
 }
 
@@ -134,6 +134,7 @@ ipcMain.on('dock-hover', (e, over) => setIgnore(!over));
 ipcMain.on('dock-menu', () => { if (tray) tray.popUpContextMenu(buildMenu()); });
 ipcMain.on('dock-launch', (e, id) => {
   if (id === 'search') return showSearch();
+  if (typeof id === 'string' && id.startsWith('app:')) { const x = extras.find(z => z.id === id); if (x) execFile('open', [x.path]); return; }
   const it = ITEMS.find(i => i.id === id); if (!it) return;
   if (it.url) shell.openExternal(it.url);
   else if (it.trash) execFile('osascript', ['-e', 'tell application "Finder" to activate', '-e', 'tell application "Finder" to open trash']);
@@ -212,3 +213,45 @@ ipcMain.handle('sq-query', async (e, q) => {
   return out.slice(0, 10);
 });
 setInterval(() => { try { const m = fs.statSync(SIG).mtimeMs; if (m > (global.__sigM || 0)) { const first = global.__sigM === undefined; global.__sigM = m; if (!first) showSearch(); } } catch (e) { if (global.__sigM === undefined) global.__sigM = 0; } }, 300);
+
+
+/* ---- running apps (dots under open apps, and open apps that are not pinned) ---- */
+let extras = [], runSet = new Set(), extraIcons = {};
+const real = p => { try { return fs.realpathSync(p); } catch (e) { return p; } };
+function parseApps(out) {
+  const list = [];
+  String(out).split(/\n(?=\s*\d+\) )/).forEach(b => {
+    const n = b.match(/^\s*\d+\) "(.*?)" ASN/), p = b.match(/bundle path="(.*?)"/), t = b.match(/type="(\w+)"/);
+    if (n && p && t && t[1] === 'Foreground') list.push({ name: n[1], path: real(p[1]) });
+  });
+  return list;
+}
+async function pollRunning() {
+  const out = await new Promise(r => execFile('lsappinfo', ['list'], { maxBuffer: 8e6, timeout: 4000 }, (e, o) => r(e ? '' : o)));
+  if (!out) return;
+  const apps = parseApps(out);
+  const pinned = new Map(); ITEMS.forEach(it => { if (it.app) pinned.set(real(it.app), it.id); });
+  runSet = new Set(apps.map(a => a.path));
+  const runIds = [], ex = [];
+  for (const a of apps) {
+    if (pinned.has(a.path)) runIds.push(pinned.get(a.path));
+    else if (!/GlassDock|\/Island\.app|\/Home\.app|\/Flow\.app/.test(a.path)) ex.push(a);
+  }
+  extras = [];
+  for (const a of ex.slice(0, 8)) {
+    if (extraIcons[a.path] === undefined) extraIcons[a.path] = await iconFor(a.path);
+    extras.push({ id: 'app:' + a.path, label: a.name, path: a.path, icon: extraIcons[a.path] });
+  }
+  if (win && !win.isDestroyed()) win.webContents.send('running', { ids: runIds, extras: extras.map(({ id, label, icon }) => ({ id, label, icon })) });
+}
+ipcMain.on('dock-item-menu', (e, id) => {
+  let it = ITEMS.find(i => i.id === id), p = it && it.app ? real(it.app) : null, name = it ? it.label : '';
+  if (typeof id === 'string' && id.startsWith('app:')) { const x = extras.find(z => z.id === id); if (x) { p = x.path; name = x.label; } }
+  if (!p && !(it && (it.url || it.trash))) return;
+  const running = p && runSet.has(p);
+  const m = [{ label: 'Open', click: () => (id === 'trash' || (it && it.url)) ? ipcMain.emit('dock-launch', {}, id) : execFile('open', [p]) }];
+  if (p) m.push({ label: 'Show in Finder', click: () => shell.showItemInFolder(p) });
+  if (running) { m.push({ type: 'separator' }); m.push({ label: 'Quit ' + name, click: () => execFile('osascript', ['-e', `tell application "${name.replace(/"/g, '')}" to quit`]) }); }
+  Menu.buildFromTemplate(m).popup();
+});
+app.whenReady().then(() => { setTimeout(pollRunning, 1200); setInterval(pollRunning, 2000); });
