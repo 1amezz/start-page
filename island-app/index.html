@@ -117,6 +117,11 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 #vUnlock.on .lk{animation:lkpop .6s ease}
 @keyframes lkpop{0%,40%{transform:scale(1)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
 #unlT{color:var(--g)}
+#vUnlock.fails.on .lk{animation:lkfail 1.15s cubic-bezier(.36,.07,.19,.97) forwards}
+#vUnlock.fails.on .shackle{animation-delay:.85s}
+#vUnlock.fails.on #unlT{animation:txtfail 1.15s forwards}
+@keyframes lkfail{0%{color:var(--r)}8%{transform:translateX(-5px)}16%{transform:translateX(6px)}26%{transform:translateX(-6px)}36%{transform:translateX(6px)}48%{transform:translateX(-4px)}60%{transform:translateX(3px);color:var(--r)}70%{transform:none}100%{color:var(--g);transform:none}}
+@keyframes txtfail{0%,65%{color:var(--r)}100%{color:var(--g)}}
 .ctl{display:flex;justify-content:center;gap:14px}
 .ctl .btn{width:36px;height:36px}
 .done{justify-content:center;gap:10px;color:var(--g);font-size:15px}
@@ -267,7 +272,7 @@ function render() {
     var wc = wxInfo(wx.code, wx.day); $('wxI').textContent = wc[0]; $('wxT').textContent = wx.temp + '°'; $('wxS').textContent = wc[1] + (wx.city ? ' · ' + wx.city : ''); $('wxHL').innerHTML = 'H ' + wx.hi + '°<br>L ' + wx.lo + '°';
     $('clockW').textContent = wc[0] + ' ' + wx.temp + '°';
   } else $('clockW').textContent = '';
-  var key = mode + (mode === 'panel' ? (hasM ? '+m' : '') + (hasW ? '+w' : '') : (mode === 'clock' && hasW ? '+w' : ''));
+  var key = mode + (mode === 'unlock' && unlockFails ? '+f' : '') + (mode === 'panel' ? (hasM ? '+m' : '') + (hasW ? '+w' : '') : (mode === 'clock' && hasW ? '+w' : ''));
   var haloMap = { needs: 'rgba(255,159,10,.6)', work: 'rgba(130,170,255,.38)', timer: 'rgba(52,199,89,.32)', chg: 'rgba(52,199,89,.42)', bat: glow, done: 'rgba(52,199,89,.4)' };
   var halo = haloMap[mode] || 'transparent';
   if (mode === 'music' && media && media.state === 'playing') halo = 'color-mix(in srgb, var(--acc,#fff) 45%, transparent)';
@@ -282,7 +287,7 @@ function render() {
     if (shown !== null) { pill.classList.remove('jelly'); void pill.offsetWidth; pill.classList.add('jelly'); }
     shown = key;
     $('gl').style.borderRadius = (SIZES[mode][2] + 1) + 'px';
-    var s = SIZES[mode].slice(); if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 258; } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
+    var s = SIZES[mode].slice(); if (mode === 'unlock' && unlockFails) s[0] = 280; if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 258; } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
     for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
   }
 }
@@ -373,7 +378,13 @@ function wxInfo(c, day) {
   if (c >= 95) return ['⛈️', 'Thunderstorm'];
   return ['🌡️', 'Weather'];
 }
-window.island.on('unlock', function () { alertMode = null; panelOpen = false; clipView = false; shown = null; flash('unlock', 2300); });
+var unlockFails = 0;
+window.island.on('unlock', function (n) {
+  unlockFails = n > 0 ? n : 0;
+  $('unlT').textContent = unlockFails ? unlockFails + ' wrong ' + (unlockFails === 1 ? 'try' : 'tries') + ' · Unlocked' : 'Unlocked';
+  $('vUnlock').classList.toggle('fails', !!unlockFails);
+  alertMode = null; panelOpen = false; clipView = false; shown = null; flash('unlock', unlockFails ? 3200 : 2300);
+});
 window.island.on('weather', function (w) { wx = w; render(); });
 
 /* ---- now playing ---- */
