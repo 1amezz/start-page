@@ -156,7 +156,7 @@ ipcMain.on('h-mock-add', async () => {
 
 async function createWin() {
   win = new BrowserWindow({
-    width: Math.round(1060 * (cfg.scale || .85)), height: Math.round(742 * (cfg.scale || .85)), show: false, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
+    width: Math.round(940 * (cfg.scale || 1.1)), height: Math.round(660 * (cfg.scale || 1.1)), show: false, enableLargerThanScreen: true, frame: false, transparent: true, hasShadow: false, resizable: false, backgroundColor: '#00000000',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false }
   });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
@@ -176,7 +176,7 @@ async function createWin() {
 function setScale(v) {
   cfg.scale = v;
   try { const o = JSON.parse(fs.readFileSync(CFG, 'utf8')); o.scale = v; fs.writeFileSync(CFG, JSON.stringify(o, null, 2)); } catch (e) {}
-  const b = win.getBounds(), w = Math.round(1060 * v), h = Math.round(742 * v);
+  const b = win.getBounds(), w = Math.round(940 * v), h = Math.round(660 * v);
   win.setBounds({ x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round((b.height - h) / 2), width: w, height: h });
 }
 let tray;
@@ -194,7 +194,7 @@ function buildTray() {
   tray.on('click', toggle);
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Show / hide Home', click: toggle },
-    { label: 'Size', submenu: [['Small', 0.7], ['Medium', 0.85], ['Large', 1]].map(([n, v]) => ({ label: n, type: 'radio', checked: Math.abs((cfg.scale || .85) - v) < .01, click: () => setScale(v) })) },
+    { label: 'Size', submenu: [['Small', 0.9], ['Medium', 1.1], ['Large', 1.25]].map(([n, v]) => ({ label: n, type: 'radio', checked: Math.abs((cfg.scale || 1.1) - v) < .01, click: () => setScale(v) })) },
     { label: 'Center on screen', click: () => win.center() },
     { label: 'Open mockups folder', click: () => shell.openPath(MOCK_DIR) },
     { label: 'Open at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked }) },
