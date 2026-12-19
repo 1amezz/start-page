@@ -38,15 +38,21 @@ function create() {
   const d = screen.getPrimaryDisplay();
   win = new BrowserWindow({
     width: W, height: H,
-    x: Math.round(d.bounds.x + d.bounds.width / 2 - W / 2), y: d.bounds.y + 2,
+    x: Math.round(d.bounds.x + d.bounds.width / 2 - W / 2), y: d.bounds.y,
     frame: false, transparent: true, hasShadow: false, resizable: false, focusable: false,
-    skipTaskbar: true, backgroundColor: '#00000000',
+    skipTaskbar: true, enableLargerThanScreen: true, backgroundColor: '#00000000',
     webPreferences: { sandbox: true, contextIsolation: true, preload: path.join(__dirname, 'preload.js') }
   });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   win.setIgnoreMouseEvents(true, { forward: true });     // only the island itself catches clicks
+  win.setBounds({ x: Math.round(d.bounds.x + d.bounds.width / 2 - W / 2), y: d.bounds.y, width: W, height: H });
   win.loadFile(path.join(__dirname, 'index.html'));
+  setInterval(() => {            // the page gets no mouse events once the cursor leaves, so tell it where the cursor is
+    if (!win || win.isDestroyed()) return;
+    const p = screen.getCursorScreenPoint(), b = win.getBounds();
+    win.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y });
+  }, 80);
   win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); });
   setInterval(pollBattery, 8000);
   fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });

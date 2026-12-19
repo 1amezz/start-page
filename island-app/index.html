@@ -176,14 +176,16 @@ $('pill').addEventListener('click', function () { if (alertMode === 'done') { al
 
 /* ---- click-through everywhere except the island ---- */
 var over = false;
-document.addEventListener('mousemove', function (e) {
+function track(x, y) {
   var r = $('pill').getBoundingClientRect();
-  var inside = e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 4 && e.clientY <= r.bottom + 4;
+  var inside = x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4;
   if (inside !== over) { over = inside; window.island.hover(inside); }
   clearTimeout(collapseT);
   if (inside && !panelOpen && alertMode !== 'done') openPanel();
-  else if (panelOpen && !inside) collapseT = setTimeout(closePanel, 500);
-});
+  else if (panelOpen && !inside) collapseT = setTimeout(closePanel, 350);
+}
+document.addEventListener('mousemove', function (e) { track(e.clientX, e.clientY); });
+window.island.on('cursor', function (c) { track(c.x, c.y); });
 
 /* ---- events from the app ---- */
 window.island.on('battery', function (b) {
