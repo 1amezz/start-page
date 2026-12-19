@@ -1,0 +1,87 @@
+// Draws the teal "telemetry" look: aligned duotone face, mesh, crosshair, corner boxes, scan beam.
+import { toPoints } from './metrics.js';
+
+let FL = null; export const setFaceLandmarker = c => { FL = c; };
+const off = document.createElement('canvas');
+
+export function frame(lm, srcW, srcH, W, H, cx, cy, faceH, mirror) {
+  const { P, roll } = toPoints(lm, srcW, srcH);
+  const top = P[10], chin = P[152], fc = { x: (top.x + chin.x) / 2, y: (top.y + chin.y) / 2 };
+  const len = Math.hypot(top.x - chin.x, top.y - chin.y), s = faceH / len;
+  const r = -roll * Math.PI / 180, c = Math.cos(r), sn = Math.sin(r);
+  const map = p => { const x = p.x - fc.x, y = p.y - fc.y; let X = (x * c - y * sn) * s, Y = (x * sn + y * c) * s; if (mirror) X = -X; return { x: cx + X, y: cy + Y }; };
+  return { map, s, r, fc, mirror, W, H, cx, cy };
+}
+
+export function drawFace(ctx, src, srcW, srcH, lm, fr, o = {}) {
+  const { W, H, cx, cy } = fr; const t = o.t || 0;
+  const q = o.fast ? 1 : 2; off.width = W * q; off.height = H * q; const g = off.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H);
+  // 1. aligned, tinted image
+  g.save(); g.translate(cx, cy); if (fr.mirror) g.scale(-1, 1); g.rotate(fr.r); g.scale(fr.s, fr.s); g.translate(-fr.fc.x, -fr.fc.y);
+  g.filter = 'grayscale(1) contrast(1.5) brightness(.82) sepia(1) hue-rotate(118deg) saturate(2.6)';
+  g.drawImage(src, 0, 0, srcW, srcH); g.restore(); g.filter = 'none';
+  // 2. soft oval mask so it floats on the dark stage
+  g.save(); g.globalCompositeOperation = 'destination-in'; g.translate(cx, cy); g.scale(.72, 1);
+  const gr = g.createRadialGradient(0, 0, 40, 0, 0, 345); gr.addColorStop(0, '#000'); gr.addColorStop(.62, 'rgba(0,0,0,.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(-500, -500, 1000, 1000); g.restore();
+  ctx.save(); ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
+  ctx.drawImage(off, 0, 0, W, H);
+  if (!o.fast) { ctx.globalCompositeOperation = 'screen'; ctx.filter = 'blur(16px) brightness(1.3)'; ctx.globalAlpha = .45 * (o.alpha == null ? 1 : o.alpha); ctx.drawImage(off, 0, 0, W, H); }
+  ctx.restore(); ctx.filter = 'none';
+}
+
+export function drawOverlay(ctx, lm, fr, o = {}) {
+  const t = o.t || 0, M = i => fr.map({ x: lm[i].x * o.srcW, y: lm[i].y * o.srcH });
+  const pts = lm.map((_, i) => M(i));
+  ctx.save(); ctx.lineWidth = 1;
+  // mesh
+  if (FL && FL.tess) {
+    ctx.strokeStyle = 'rgba(120,255,214,' + (o.meshA == null ? .12 : o.meshA) + ')'; ctx.beginPath();
+    for (const e of FL.tess) { ctx.moveTo(pts[e.start].x, pts[e.start].y); ctx.lineTo(pts[e.end].x, pts[e.end].y); } ctx.stroke();
+  }
+  if (FL && FL.contours) {
+    ctx.strokeStyle = 'rgba(170,255,228,.55)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    for (const e of FL.contours) { ctx.moveTo(pts[e.start].x, pts[e.start].y); ctx.lineTo(pts[e.end].x, pts[e.end].y); } ctx.stroke();
+  }
+  // crosshair through the midline and the eye line
+  const nas = pts[168], chin = pts[152], eyeM = { x: (pts[468].x + pts[473].x) / 2, y: (pts[468].y + pts[473].y) / 2 };
+  ctx.strokeStyle = 'rgba(190,255,235,.45)'; ctx.setLineDash([2, 5]);
+  ctx.beginPath(); ctx.moveTo(nas.x + (nas.x - chin.x) * 1.1, nas.y + (nas.y - chin.y) * 1.1); ctx.lineTo(chin.x - (nas.x - chin.x) * .15, chin.y - (nas.y - chin.y) * .15); ctx.stroke();
+  const e1 = pts[468], e2 = pts[473], dx = e2.x - e1.x, dy = e2.y - e1.y;
+  ctx.beginPath(); ctx.moveTo(e1.x - dx * 1.6, e1.y - dy * 1.6); ctx.lineTo(e2.x + dx * 1.6, e2.y + dy * 1.6); ctx.stroke(); ctx.setLineDash([]);
+  // corner-bracket boxes on key regions
+  const box = (i, r, label) => {
+    const p = pts[i]; ctx.strokeStyle = 'rgba(190,255,235,.85)'; ctx.lineWidth = 1; const l = r * .38;
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.moveTo(p.x + sx * r, p.y + sy * (r - l)); ctx.lineTo(p.x + sx * r, p.y + sy * r); ctx.lineTo(p.x + sx * (r - l), p.y + sy * r); ctx.stroke(); });
+    ctx.fillStyle = '#d9fff3'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 7); ctx.fill();
+  };
+  const fh = { x: 0 }; const sc = fr.s * (o.srcH * 0.0);
+  const fw = Math.hypot(pts[234].x - pts[454].x, pts[234].y - pts[454].y);
+  box(50, fw * .07); box(280, fw * .07); box(10, fw * .06); box(468, fw * .045); box(473, fw * .045); box(172, fw * .06); box(397, fw * .06);
+  // anchors -> cards
+  if (o.anchors) { ctx.strokeStyle = 'rgba(190,255,235,.4)'; ctx.lineWidth = 1; for (const a of o.anchors) { const p = pts[a.lm]; if (!p) continue; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(a.x, a.y); ctx.stroke(); ctx.fillStyle = '#d9fff3'; ctx.beginPath(); ctx.arc(a.x, a.y, 2.2, 0, 7); ctx.fill(); } }
+  // scan beam
+  if (o.beam) {
+    const ys = pts[10].y - 20, ye = pts[152].y + 20, ph = (Math.sin(t * 1.3) + 1) / 2, y = ys + (ye - ys) * ph, wv = fw * .62;
+    const gr = ctx.createLinearGradient(0, y - 46, 0, y + 2); gr.addColorStop(0, 'rgba(120,255,214,0)'); gr.addColorStop(1, 'rgba(120,255,214,.26)');
+    ctx.fillStyle = gr; ctx.fillRect(cxMid(pts) - wv, y - 46, wv * 2, 48);
+    ctx.strokeStyle = 'rgba(220,255,245,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(cxMid(pts) - wv, y); ctx.lineTo(cxMid(pts) + wv, y); ctx.stroke();
+  }
+  ctx.restore();
+  return pts;
+}
+const cxMid = pts => (pts[234].x + pts[454].x) / 2;
+
+export function drawIdle(ctx, W, H, t) {
+  ctx.save(); const cx = W / 2, cy = H / 2 - 10;
+  for (let i = 0; i < 4; i++) { const r = 70 + i * 62 + Math.sin(t * .9 + i) * 5; ctx.strokeStyle = 'rgba(120,255,214,' + (.22 - i * .04) + ')'; ctx.setLineDash(i % 2 ? [3, 7] : []); ctx.beginPath(); ctx.ellipse(cx, cy, r * .78, r * 1.05, 0, 0, 7); ctx.stroke(); }
+  ctx.setLineDash([2, 6]); ctx.strokeStyle = 'rgba(190,255,235,.3)'; ctx.beginPath(); ctx.moveTo(cx, cy - 300); ctx.lineTo(cx, cy + 300); ctx.moveTo(cx - 250, cy); ctx.lineTo(cx + 250, cy); ctx.stroke(); ctx.restore();
+}
+
+// aligned copy of a scan photo for before/after compare
+export function alignedCanvas(img, lm, w, h, size) {
+  const c = document.createElement('canvas'); c.width = size.w; c.height = size.h; const g = c.getContext('2d');
+  const fr = frame(lm, w, h, size.w, size.h, size.w / 2, size.h / 2, size.h * .66, false);
+  g.translate(size.w / 2, size.h / 2); g.rotate(fr.r); g.scale(fr.s, fr.s); g.translate(-fr.fc.x, -fr.fc.y); g.drawImage(img, 0, 0, w, h);
+  return c;
+}
