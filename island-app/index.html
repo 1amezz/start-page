@@ -119,7 +119,7 @@ function compact() {
   if (claude.s === 'needs') return 'needs';
   if (claude.s === 'working') return 'work';
   if (T.running || T.left < T.total) return 'timer';
-  if (batt && (batt.ac || batt.pct <= 20) && !batt.full) return 'chg';
+  if (batt && (batt.charging || (batt.pct <= 20 && !batt.ac)) && !batt.full) return 'chg';
   return 'clock';
 }
 var shown = null;
@@ -151,7 +151,7 @@ function render() {
     $('pBat').style.display = '';
     var live = !!(batt.charging || batt.full), pc = live ? '' : '#fff';
     $('pBat').style.setProperty('--col', live ? col : (col === R ? R : '#fff'));
-    $('pBolt').style.display = live ? '' : 'none';
+    $('pBolt').style.display = live ? '' : 'none'; $('chgBolt').style.display = batt.charging ? '' : 'none';
     var pe = $('pEta'); pe.style.visibility = live || batt.mins ? '' : 'hidden';
   } else { $('pBat').style.display = 'none'; }
 
