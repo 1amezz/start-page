@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Flow</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#16101c}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#t{position:fixed;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:rgba(255,255,255,.93);
+  font:500 26px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;letter-spacing:.01em;pointer-events:none;user-select:none}
+</style></head><body>
+<canvas id="c"></canvas><div id="t"></div>
+<script>
+var txt = new URLSearchParams(location.search).get('text'); document.getElementById('t').textContent = txt === null ? 'FOCUS' : txt;
+var cv = document.getElementById('c'), gl = cv.getContext('webgl', { antialias: false, preserveDrawingBuffer: false });
+var VS = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+var FS = [
+'precision highp float;uniform vec2 R;uniform float T;',
+'float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}',
+'void add(inout vec3 acc,inout float ws,vec2 p,vec2 c,vec3 col,float r,float k){vec2 d=p-c;float w=exp(-dot(d,d)/(r*r))*k;acc+=col*w;ws+=w;}',
+'void main(){',
+'  float a=R.x/R.y;vec2 uv=gl_FragCoord.xy/R;uv.y=1.-uv.y;vec2 p=vec2(uv.x*a,uv.y);',
+'  float t=T*.11;',
+'  p+=.11*vec2(sin(p.y*2.6+t*2.1)+.5*sin(p.y*5.1-t*1.7),cos(p.x*2.2-t*1.9)+.5*cos(p.x*4.6+t*2.3));',
+'  vec3 acc=vec3(0.);float ws=0.;',
+'  add(acc,ws,p,vec2(.10*a+.10*sin(t*1.3),.08+.07*cos(t*1.1)),vec3(.95,.45,.12),.34,1.2);',          // orange, top-left
+'  add(acc,ws,p,vec2(.92*a+.07*cos(t*1.0),.10+.08*sin(t*1.4)),vec3(.86,.15,.11),.38,1.25);',         // red, top-right
+'  add(acc,ws,p,vec2(.40*a+.10*sin(t*.9),.40+.08*cos(t*1.2)),vec3(.62,.26,.30),.30,.9);',            // dusty rose
+'  add(acc,ws,p,vec2(.72*a+.09*cos(t*1.1),.50+.09*sin(t*.8)),vec3(.33,.11,.19),.26,1.1);',           // maroon heart
+'  add(acc,ws,p,vec2(.52*a+.12*sin(t*.7),.66+.06*cos(t*1.0)),vec3(.36,.22,.40),.30,.9);',            // violet
+'  add(acc,ws,p,vec2(.25*a+.10*cos(t*.8),.90+.05*sin(t*1.3)),vec3(.10,.12,.25),.34,1.2);',           // navy
+'  add(acc,ws,p,vec2(.88*a+.07*sin(t*1.2),.90+.05*cos(t*.9)),vec3(.07,.08,.15),.34,1.2);',           // night
+'  add(acc,ws,p,vec2(.04*a+.05*cos(t*1.5),.98+.03*sin(t*1.2)),vec3(.42,.53,.58),.20,.9);',           // cool grey-blue glint
+'  acc+=vec3(.16,.09,.16)*.10;ws+=.10;',
+'  vec3 c=acc/ws;',
+'  c=pow(c,vec3(.95));',
+'  float g=h(gl_FragCoord.xy+floor(T*16.)*17.31)-.5;c+=g*.085;',
+'  gl_FragColor=vec4(c,1.);',
+'}'].join('\n');
+function sh(t, s) { var o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }
+var pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr); gl.useProgram(pr);
+var b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+var uR = gl.getUniformLocation(pr, 'R'), uT = gl.getUniformLocation(pr, 'T');
+function size() { cv.width = Math.round(innerWidth); cv.height = Math.round(innerHeight); gl.viewport(0, 0, cv.width, cv.height); }
+addEventListener('resize', size); size();
+var t0 = performance.now(), last = 0, fixed = new URLSearchParams(location.search).get('t');
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - last < 33) return; last = now;                      // 30 fps is plenty and easy on the battery
+  gl.uniform2f(uR, cv.width, cv.height); gl.uniform1f(uT, fixed !== null ? +fixed : (performance.now() - t0) / 1000);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  document.title = 'ready';
+}
+requestAnimationFrame(frame);
+</script></body></html>
