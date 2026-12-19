@@ -351,6 +351,28 @@ body[data-lk-tabs=folder] .tabstrip .tab{flex:0 1 150px;height:34px;border-radiu
 body[data-lk-tabs=folder] .tabstrip .tab:hover{background:rgba(255,255,255,.06);color:#fff}
 body[data-lk-tabs=folder] .tabstrip .tab.on{background:rgba(30,31,36,.98);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 body[data-lk-tabs=folder] .tabstrip .tab:not(.on):not(:last-child)::after{content:"";position:absolute;right:0;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.1)}
+
+/* ===== NOIR v2: solid black, no glass, no pills — flat dark tiles with soft edges ===== */
+body[data-lk-theme=noir].native,body[data-lk-theme=noir].native.fill,body[data-lk-theme=noir].native.nowall,body[data-lk-theme=noir].native.fill.nowall{background-color:#040505!important;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.5px)!important;background-size:24px 24px!important}
+body[data-lk-theme=noir] .toolbar,body[data-lk-theme=noir] .tabsel,body[data-lk-theme=noir] .colm,body[data-lk-theme=noir] .bigcard,body[data-lk-theme=noir] .win,body[data-lk-theme=noir] .tabstrip,body[data-lk-theme=noir] .tabstrip .tab,body[data-lk-theme=noir] .ask,body[data-lk-theme=noir] .field{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body[data-lk-theme=noir].native.fill .win:not(.is-settings){background-color:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;border-radius:0}
+body[data-lk-theme=noir] .toolbar{border-radius:16px;background:linear-gradient(180deg,#121413,#0a0b0b);border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 30px rgba(0,0,0,.6)}
+body[data-lk-theme=noir] .field{border-radius:11px;background:#070808;border:1px solid rgba(255,255,255,.07)}
+body[data-lk-theme=noir] .toolbar button,body[data-lk-theme=noir] .toolbar .tb{border-radius:11px}
+body[data-lk-theme=noir] .tabsel{border-radius:16px;background:#0a0b0b;border:1px solid rgba(255,255,255,.08);padding:8px 0}
+body[data-lk-theme=noir] .ts{border-radius:11px;background:linear-gradient(180deg,#151716,#0c0d0d);border:1px solid rgba(255,255,255,.06)}
+body[data-lk-theme=noir].native .colm,body[data-lk-theme=noir].native .bigcard{background:linear-gradient(180deg,#0f1110,#090a0a);border:1px solid rgba(255,255,255,.07);border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 1px 0 0 rgba(61,220,90,.25),inset 16px 0 24px -20px rgba(61,220,90,.5),0 14px 34px rgba(0,0,0,.6)}
+body[data-lk-theme=noir] .card{background:linear-gradient(180deg,#151716,#0e0f0f);border:1px solid rgba(255,255,255,.06);border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+body[data-lk-theme=noir] .card .av{border-radius:9px;background:#0a0b0b}
+body[data-lk-theme=noir] .ask{border-radius:14px;height:48px}
+body[data-lk-theme=noir] .btnw,body[data-lk-theme=noir] .frow button{border-radius:11px}
+body[data-lk-theme=noir] .cnt{border-radius:7px}
+/* tabs: raised dark segments, like Editor / Executions / Tests */
+body[data-lk-tabs=pill].native.hastabs .tabstrip,body[data-lk-tabs=minimal].native.hastabs .tabstrip{border-radius:14px;background:linear-gradient(180deg,#101211,#090a0a);border:1px solid rgba(255,255,255,.07);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 28px rgba(0,0,0,.55)}
+body[data-lk-tabs=pill] .tabstrip .tab,body[data-lk-tabs=minimal] .tabstrip .tab{border-radius:10px}
+body[data-lk-tabs=pill] .tabstrip .tab.on{background:linear-gradient(180deg,#1a1c1b,#101211);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 4px 12px rgba(0,0,0,.5)}
+body[data-lk-tabs=pill] .tabstrip .tab.on::before{display:none}
+body[data-lk-tabs=pill] .tabstrip .tab:hover,body[data-lk-tabs=minimal] .tabstrip .tab:hover{background:#131514}
 </style>
 </head>
 <body>
