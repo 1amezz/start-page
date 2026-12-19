@@ -41,43 +41,85 @@ function pollBattery() {
   });
 }
 
-/* ---- now playing (Music / Spotify), read and controlled with AppleScript ---- */
+/* ---- now playing: Spotify / Music via AppleScript, YouTube etc. via the Start app (~/.island-media) ---- */
+const MEDIA_F = path.join(os.homedir(), '.island-media'), CMD_F = path.join(os.homedir(), '.island-cmd');
 const APPS = [['Spotify', '/Applications/Spotify.app'], ['Music', '/System/Applications/Music.app']];
-let mediaApp = null, lastMedia = 'x';
+let asMedia = null, lastKey = 'x', artN = 0, musicArtFor = '', musicArt = '';
 function pollMedia() {
   const found = [];
   let pending = 0;
   APPS.forEach(([name, p]) => {
     if (!fs.existsSync(p)) return;
     pending++;
+    const art = name === 'Spotify' ? ' & "|" & artwork url of current track' : ' & "|"';
     const script = `if application "${name}" is running then
 tell application "${name}"
-if player state is playing then return "playing|" & name of current track & "|" & artist of current track
-if player state is paused then return "paused|" & name of current track & "|" & artist of current track
+if player state is playing then return "playing|" & name of current track & "|" & artist of current track${art}
+if player state is paused then return "paused|" & name of current track & "|" & artist of current track${art}
 end tell
 end if
 return ""`;
     execFile('osascript', ['-e', script], { timeout: 4000 }, (err, out) => {
-      if (!err && out.trim()) { const [state, title, artist] = out.trim().split('|'); found.push({ app: name, state, title, artist }); }
+      if (!err && out.trim()) {
+        const [state, title, artist, artUrl] = out.trim().split('|');
+        const o = { app: name, state, title, artist, art: artUrl || '' };
+        if (name === 'Music') {
+          const k = title + '|' + artist;
+          if (k !== musicArtFor) { musicArtFor = k; musicArt = ''; fetchMusicArt(k); }
+          o.art = musicArt;
+        }
+        found.push(o);
+      }
       if (--pending === 0) {
         found.sort((a, b) => (a.state === 'playing' ? 0 : 1) - (b.state === 'playing' ? 0 : 1));
-        const cur = found[0] || null;
-        mediaApp = cur && cur.app;
-        const key = JSON.stringify(cur);
-        if (key !== lastMedia && win && !win.isDestroyed()) { lastMedia = key; win.webContents.send('media', cur); }
+        asMedia = found[0] || null;
       }
     });
   });
 }
+function fetchMusicArt(k) {
+  const f = path.join(os.tmpdir(), 'island-art-' + (++artN) + '.jpg');
+  const script = `tell application "Music"
+try
+set d to raw data of artwork 1 of current track
+set fh to open for access POSIX file "${f}" with write permission
+set eof fh to 0
+write d to fh
+close access fh
+return "ok"
+end try
+return ""
+end tell`;
+  execFile('osascript', ['-e', script], { timeout: 6000 }, (err, out) => { if (!err && out.trim() === 'ok' && musicArtFor === k) musicArt = 'file://' + f; });
+}
+function readStart() {
+  try {
+    const d = JSON.parse(fs.readFileSync(MEDIA_F, 'utf8'));
+    if (Date.now() - d.ts > 3500) return null;
+    return d;
+  } catch (e) { return null; }
+}
+let curMedia = null;
+function emitMedia() {
+  if (!win || win.isDestroyed()) return;
+  const st = readStart();
+  let pick = asMedia;
+  if (st && (!pick || st.state === 'playing' || pick.state !== 'playing')) pick = st;
+  curMedia = pick;
+  const base = pick ? { app: pick.app, state: pick.state, title: pick.title, artist: pick.artist, art: pick.art } : null;
+  const key = JSON.stringify(base);
+  if (key !== lastKey) { lastKey = key; win.webContents.send('media', base); }
+  if (pick && pick.app === 'Start' && pick.levels) win.webContents.send('levels', pick.levels);
+}
 ipcMain.on('island-media', (e, cmd) => {
-  if (!mediaApp) return;
+  if (!curMedia || !['prev', 'next', 'playpause'].includes(cmd)) return;
+  if (curMedia.app === 'Start') { try { fs.writeFileSync(CMD_F, JSON.stringify({ cmd, ts: Date.now() })); } catch (e2) {} return; }
   const verb = { prev: 'previous track', next: 'next track', playpause: 'playpause' }[cmd];
-  if (!verb) return;
-  execFile('osascript', ['-e', `tell application "${mediaApp}" to ${verb}`], () => setTimeout(pollMedia, 250));
+  execFile('osascript', ['-e', `tell application "${curMedia.app}" to ${verb}`], () => setTimeout(pollMedia, 250));
 });
 
 function create() {
-  const W = 460, H = 270;
+  const W = 460, H = 290;
   const d = screen.getPrimaryDisplay();
   win = new BrowserWindow({
     width: W, height: H,
@@ -98,7 +140,7 @@ function create() {
   }, 80);
   win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); });
   setInterval(pollBattery, 1000);
-  setInterval(pollMedia, 2000); pollMedia();
+  setInterval(pollMedia, 2000); pollMedia(); setInterval(emitMedia, 110);
   fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
   setInterval(() => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); }, 30000);   // lets stale states expire
 }

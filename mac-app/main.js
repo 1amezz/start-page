@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, shell, nativeTheme, ipcMain, screen, WebContentsView } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 nativeTheme.themeSource = 'dark';
 
@@ -145,6 +146,70 @@ function createWindow() {
       .then(hit => { if (!win.isDestroyed()) win.setIgnoreMouseEvents(!hit, { forward: true }); })
       .catch(() => {}).finally(() => { busy = false; });
   }, 60);
+
+  // ---- Now-playing bridge for the Island app (~/.island-media out, ~/.island-cmd in) ----
+  const MEDIA_F = path.join(os.homedir(), '.island-media'), CMD_F = path.join(os.homedir(), '.island-cmd');
+  const PROBE = `(async () => {
+    const vs = Array.from(document.querySelectorAll('video')).filter(x => x.readyState > 0 && isFinite(x.duration) && x.duration > 5);
+    const v = vs.find(x => !x.paused && !x.muted && x.volume > 0) || vs[0];
+    if (!v) return null;
+    if (!v.paused && !v.muted && !window.__lvlTried) {
+      window.__lvlTried = true;
+      try {
+        const C = new (window.AudioContext || window.webkitAudioContext)();
+        if (C.state !== 'running') await C.resume();
+        if (C.state === 'running') {
+          const s = C.createMediaElementSource(v), a = C.createAnalyser(); a.fftSize = 64; s.connect(a); a.connect(C.destination);
+          const d = new Uint8Array(a.frequencyBinCount);
+          window.__lvl = () => { a.getByteFrequencyData(d); const o = []; for (let i = 0; i < 5; i++) { let t = 0; for (let j = 0; j < 5; j++) t += d[i * 5 + j + 1]; o.push(Math.min(1, t / 5 / 200)); } return o; };
+        } else C.close();
+      } catch (e) {}
+    }
+    const md = navigator.mediaSession && navigator.mediaSession.metadata;
+    const art = md && md.artwork && md.artwork.length ? md.artwork[md.artwork.length - 1].src : '';
+    return { playing: !v.paused && !v.ended && !v.muted && v.volume > 0, title: (md && md.title) || document.title.replace(/ - YouTube$/, ''), artist: (md && md.artist) || '', art: art };
+  })()`;
+  let mTab = null, mInfo = null, lastMediaStr = '';
+  const writeMedia = (lv) => {
+    try {
+      if (!mInfo) { if (lastMediaStr) { lastMediaStr = ''; fs.rmSync(MEDIA_F, { force: true }); } return; }
+      lastMediaStr = JSON.stringify(Object.assign({ app: 'Start', state: mInfo.playing ? 'playing' : 'paused', ts: Date.now(), levels: lv || null }, { title: mInfo.title, artist: mInfo.artist, art: mInfo.art }));
+      fs.writeFileSync(MEDIA_F, lastMediaStr);
+    } catch (e) {}
+  };
+  let scanning = false;
+  const scan = setInterval(async () => {
+    if (win.isDestroyed()) return clearInterval(scan);
+    if (scanning) return; scanning = true;
+    try {
+      const res = await Promise.all(tabs.map(t => (t.view && !t.view.webContents.isDestroyed() ? t.view.webContents.executeJavaScript(PROBE).catch(() => null) : Promise.resolve(null))));
+      let idx = res.findIndex((r, i) => r && r.playing && i === cur);
+      if (idx < 0) idx = res.findIndex(r => r && r.playing);
+      if (idx < 0 && mTab && tabs.indexOf(mTab) >= 0 && res[tabs.indexOf(mTab)]) idx = tabs.indexOf(mTab);
+      if (idx < 0) idx = res.findIndex((r, i) => r && i === cur);
+      mTab = idx >= 0 ? tabs[idx] : null; mInfo = idx >= 0 ? res[idx] : null;
+      if (!mInfo || !mInfo.playing) writeMedia(null);
+    } catch (e) {} finally { scanning = false; }
+  }, 1000);
+  const lvl = setInterval(async () => {
+    if (win.isDestroyed()) return clearInterval(lvl);
+    if (!mTab || !mInfo || !mInfo.playing || !mTab.view || mTab.view.webContents.isDestroyed()) return;
+    let lv = null; try { lv = await mTab.view.webContents.executeJavaScript('window.__lvl?window.__lvl():null'); } catch (e) {}
+    writeMedia(lv);
+  }, 110);
+  let lastCmd = Date.now();
+  fs.watchFile(CMD_F, { interval: 250 }, () => {
+    try {
+      const c = JSON.parse(fs.readFileSync(CMD_F, 'utf8')); if (!c || c.ts <= lastCmd) return; lastCmd = c.ts;
+      if (!mTab || !mTab.view || mTab.view.webContents.isDestroyed()) return;
+      const js = { playpause: "(()=>{const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(v){v.paused?v.play():v.pause()}})()",
+        next: "(()=>{const b=document.querySelector('.ytp-next-button');if(b)b.click()})()",
+        prev: "(()=>{const b=document.querySelector('.ytp-prev-button');const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(b&&getComputedStyle(b).display!=='none'&&!b.hasAttribute('aria-disabled'))b.click();else if(v)v.currentTime=0})()" }[c.cmd];
+      if (js) mTab.view.webContents.executeJavaScript(js).catch(() => {});
+    } catch (e) {}
+  });
+  win.on('closed', () => { try { fs.rmSync(MEDIA_F, { force: true }); } catch (e) {} fs.unwatchFile(CMD_F); });
+
   // Always load the latest page, never a cached copy.
   win.webContents.session.clearCache().finally(() => win.loadURL(HOME));
 
