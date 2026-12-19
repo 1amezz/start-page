@@ -11,7 +11,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'); cv.width = W * DPR; cv.height = H
 const layer = document.createElement('canvas'); layer.width = W * DPR; layer.height = H * DPR;
 const vid = $('vid');
 
-let scans = [], view = 'over', cat = 'structure', metric = 'symmetry', showMesh = true, A = null, B = null;
+let scans = [], view = 'over', cat = 'structure', metric = 'symmetry', showMesh = false, A = null, B = null;
 let imgs = {}, lmCache = {}, curLayer = null, fadeT = 0, pctShow = 0;
 let landmarker = null, lmImage = null, loading = true, loadErr = '';
 let cam = null, st = null;
@@ -69,7 +69,7 @@ function setView(v) {
 document.querySelectorAll('#nav button').forEach(b => b.onclick = () => setView(b.dataset.v));
 $('startscan').onclick = () => setView('scan');
 document.querySelectorAll('#cats button').forEach(b => b.onclick = () => { cat = b.dataset.c; document.querySelectorAll('#cats button').forEach(x => x.classList.toggle('on', x === b)); $('catpill').firstElementChild.nextSibling.textContent = 'Category · ' + CATNAME[cat]; renderOver(); });
-$('tglmesh').onclick = () => { showMesh = !showMesh; $('tglmesh').classList.toggle('on', showMesh); if (view === 'over') renderOver(); }; $('tglmesh').classList.add('on');
+$('tglmesh').onclick = () => { showMesh = !showMesh; $('tglmesh').classList.toggle('on', showMesh); if (view === 'over') renderOver(); }; 
 
 function renderAll() { renderOver(); renderTime(); renderCoach(); }
 

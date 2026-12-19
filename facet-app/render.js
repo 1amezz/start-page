@@ -18,7 +18,7 @@ export function drawFace(ctx, src, srcW, srcH, lm, fr, o = {}) {
   const q = o.fast ? 1 : 2; off.width = W * q; off.height = H * q; const g = off.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H);
   // 1. aligned, tinted image
   g.save(); g.translate(cx, cy); if (fr.mirror) g.scale(-1, 1); g.rotate(fr.r); g.scale(fr.s, fr.s); g.translate(-fr.fc.x, -fr.fc.y);
-  g.filter = o.thermal === false ? 'grayscale(1) contrast(1.15) brightness(.9)' : 'blur(1.1px) grayscale(1) contrast(1.8) brightness(.88) url(#thermal)';
+  g.filter = o.thermal === false ? 'grayscale(1) contrast(1.15) brightness(.9)' : 'blur(' + (o.fast ? 16 : 30) + 'px) grayscale(1) contrast(2.6) brightness(.88) url(#thermal)';
   g.drawImage(src, 0, 0, srcW, srcH); g.restore(); g.filter = 'none';
   // 2. soft oval mask so it floats on the dark stage
   g.save(); g.globalCompositeOperation = 'destination-in'; g.translate(cx, cy); g.scale(.72, 1);
@@ -39,7 +39,7 @@ export function drawOverlay(ctx, lm, fr, o = {}) {
     ctx.strokeStyle = 'rgba(120,255,214,' + (o.meshA == null ? .12 : o.meshA) + ')'; ctx.beginPath();
     for (const e of FL.tess) { ctx.moveTo(pts[e.start].x, pts[e.start].y); ctx.lineTo(pts[e.end].x, pts[e.end].y); } ctx.stroke();
   }
-  if (FL && FL.contours) {
+  if (FL && FL.contours && o.mesh !== false && o.mesh !== undefined) {
     ctx.strokeStyle = 'rgba(170,255,228,.55)'; ctx.lineWidth = 1.1; ctx.beginPath();
     for (const e of FL.contours) { ctx.moveTo(pts[e.start].x, pts[e.start].y); ctx.lineTo(pts[e.end].x, pts[e.end].y); } ctx.stroke();
   }
