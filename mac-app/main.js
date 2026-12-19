@@ -202,11 +202,12 @@ function createWindow() {
   fs.watchFile(CMD_F, { interval: 80 }, () => {
     try {
       const c = JSON.parse(fs.readFileSync(CMD_F, 'utf8')); if (!c || c.ts <= lastCmd) return; lastCmd = c.ts;
-      if (!mTab || !mTab.view || mTab.view.webContents.isDestroyed()) return;
-      const js = { playpause: "(()=>{const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(v){v.paused?v.play():v.pause()}})()",
-        next: "(()=>{const b=document.querySelector('.ytp-next-button');if(b&&getComputedStyle(b).display!=='none'){b.click();return}const a=document.querySelector('ytd-compact-video-renderer a#thumbnail, ytd-compact-video-renderer a.yt-simple-endpoint, yt-lockup-view-model a');if(a)a.click()})()",
-        prev: "(()=>{const b=document.querySelector('.ytp-prev-button');const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(b&&getComputedStyle(b).display!=='none'&&!b.hasAttribute('aria-disabled')){b.click();return}if(v&&v.currentTime>4){v.currentTime=0;return}history.back()})()" }[c.cmd];
-      if (js) mTab.view.webContents.executeJavaScript(js).catch(() => {});
+      if (!mTab || !mTab.view || mTab.view.webContents.isDestroyed()) { try { fs.writeFileSync(path.join(os.homedir(), '.island-cmd-log'), new Date().toISOString() + ' ' + c.cmd + ' -> no media tab\n', { flag: 'a' }); } catch (e) {} return; }
+      const js = { playpause: "(()=>{const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(!v)return 'pp:novideo';v.paused?v.play():v.pause();return 'pp:ok'})()",
+        next: "(()=>{const b=document.querySelector('.ytp-next-button');if(b&&getComputedStyle(b).display!=='none'&&!b.hasAttribute('aria-disabled')){b.click();return 'next:ytp'}const cur=location.href;const a=[...document.querySelectorAll('#related a[href*=\"watch?v=\"], #secondary a[href*=\"watch?v=\"], ytd-watch-next-secondary-results-renderer a[href*=\"watch?v=\"]')].find(x=>x.href&&x.href!==cur&&x.offsetParent!==null&&!/list=/.test(x.href)||false)||[...document.querySelectorAll('a[href*=\"watch?v=\"]')].find(x=>x.href&&x.href.split('&')[0]!==cur.split('&')[0]&&x.offsetParent!==null);if(!a)return 'next:none';const h=a.href;a.click();setTimeout(()=>{if(location.href===cur)location.href=h},1500);return 'next:related '+h})()",
+        prev: "(()=>{const b=document.querySelector('.ytp-prev-button');const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(b&&getComputedStyle(b).display!=='none'&&!b.hasAttribute('aria-disabled')){b.click();return 'prev:ytp'}if(v&&v.currentTime>4){v.currentTime=0;return 'prev:restart'}history.back();return 'prev:back'})()" }[c.cmd];
+      const logr = (r) => { try { fs.writeFileSync(path.join(os.homedir(), '.island-cmd-log'), new Date().toISOString() + ' ' + c.cmd + ' -> ' + r + '\n', { flag: 'a' }); } catch (e) {} };
+      if (js) mTab.view.webContents.executeJavaScript(js).then(logr).catch((e) => logr('error ' + e.message)); else logr('no js');
     } catch (e) {}
   });
   win.on('closed', () => { try { fs.rmSync(MEDIA_F, { force: true }); } catch (e) {} fs.unwatchFile(CMD_F); });
