@@ -41,6 +41,41 @@ function pollBattery() {
   });
 }
 
+/* ---- now playing (Music / Spotify), read and controlled with AppleScript ---- */
+const APPS = [['Spotify', '/Applications/Spotify.app'], ['Music', '/System/Applications/Music.app']];
+let mediaApp = null, lastMedia = 'x';
+function pollMedia() {
+  const found = [];
+  let pending = 0;
+  APPS.forEach(([name, p]) => {
+    if (!fs.existsSync(p)) return;
+    pending++;
+    const script = `if application "${name}" is running then
+tell application "${name}"
+if player state is playing then return "playing|" & name of current track & "|" & artist of current track
+if player state is paused then return "paused|" & name of current track & "|" & artist of current track
+end tell
+end if
+return ""`;
+    execFile('osascript', ['-e', script], { timeout: 4000 }, (err, out) => {
+      if (!err && out.trim()) { const [state, title, artist] = out.trim().split('|'); found.push({ app: name, state, title, artist }); }
+      if (--pending === 0) {
+        found.sort((a, b) => (a.state === 'playing' ? 0 : 1) - (b.state === 'playing' ? 0 : 1));
+        const cur = found[0] || null;
+        mediaApp = cur && cur.app;
+        const key = JSON.stringify(cur);
+        if (key !== lastMedia && win && !win.isDestroyed()) { lastMedia = key; win.webContents.send('media', cur); }
+      }
+    });
+  });
+}
+ipcMain.on('island-media', (e, cmd) => {
+  if (!mediaApp) return;
+  const verb = { prev: 'previous track', next: 'next track', playpause: 'playpause' }[cmd];
+  if (!verb) return;
+  execFile('osascript', ['-e', `tell application "${mediaApp}" to ${verb}`], () => setTimeout(pollMedia, 250));
+});
+
 function create() {
   const W = 460, H = 270;
   const d = screen.getPrimaryDisplay();
@@ -63,6 +98,7 @@ function create() {
   }, 80);
   win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); });
   setInterval(pollBattery, 1000);
+  setInterval(pollMedia, 2000); pollMedia();
   fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
   setInterval(() => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); }, 30000);   // lets stale states expire
 }
