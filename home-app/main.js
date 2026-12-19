@@ -137,6 +137,7 @@ ipcMain.on('h-launch', (e, t) => {
 });
 ipcMain.on('h-mock-open', (e, p) => { if (typeof p === 'string' && p.startsWith(MOCK_DIR)) shell.openPath(p); });
 ipcMain.on('h-ignore', (e, v) => { if (win && !win.isDestroyed()) win.setIgnoreMouseEvents(!!v, { forward: true }); });
+ipcMain.on('h-raise', () => { if (win && !win.isDestroyed()) { app.focus({ steal: true }); win.show(); win.moveTop(); } });
 ipcMain.on('h-mock-folder', () => { try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e2) {} shell.openPath(MOCK_DIR); });
 function addFiles(paths) {
   try { fs.mkdirSync(MOCK_DIR, { recursive: true }); } catch (e) {}
@@ -161,6 +162,7 @@ async function createWin() {
   });
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: false });
   win.setIgnoreMouseEvents(true, { forward: true });
+  if (cfg.top) win.setAlwaysOnTop(true, 'floating');
   win.loadFile('index.html');
   win.webContents.on('did-finish-load', async () => {
     const icons = {};
@@ -196,6 +198,7 @@ function buildTray() {
     { label: 'Show / hide Home', click: toggle },
     { label: 'Size', submenu: [["Small", 0.85], ["Medium", 1.0], ["Large", 1.2]].map(([n, v]) => ({ label: n, type: 'radio', checked: Math.abs((cfg.scale || 1.0) - v) < .01, click: () => setScale(v) })) },
     { label: 'Center on screen', click: () => win.center() },
+    { label: 'Keep on top of other windows', type: 'checkbox', checked: !!cfg.top, click: i => { cfg.top = i.checked; win.setAlwaysOnTop(i.checked, 'floating'); try { const o = JSON.parse(fs.readFileSync(CFG, 'utf8')); o.top = i.checked; fs.writeFileSync(CFG, JSON.stringify(o, null, 2)); } catch (e) {} } },
     { label: 'Open mockups folder', click: () => shell.openPath(MOCK_DIR) },
     { label: 'Open at login', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: i => app.setLoginItemSettings({ openAtLogin: i.checked }) },
     { type: 'separator' }, { label: 'Quit Home', click: () => app.quit() }

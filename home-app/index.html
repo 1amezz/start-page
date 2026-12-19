@@ -133,6 +133,7 @@ const hero=$('hero');
 ['dragenter','dragover'].forEach(e=>hero.addEventListener(e,ev=>{ev.preventDefault();hero.classList.add('drag')}));
 ['dragleave','drop'].forEach(e=>hero.addEventListener(e,ev=>{ev.preventDefault();hero.classList.remove('drag')}));
 hero.addEventListener('drop',ev=>{if(ev.dataTransfer&&ev.dataTransfer.files.length)home.mockDrop(ev.dataTransfer.files)});
+addEventListener('mousedown',()=>{window.home&&home.raise()},true);
 let ign=true;addEventListener('mousemove',e=>{const el=document.elementFromPoint(e.clientX,e.clientY);const over=!!(el&&el.id!=='stage'&&el!==document.body&&el!==document.documentElement);if(over===ign){ign=!over;window.home&&home.ignore(ign)}});
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>e.preventDefault());
 /* tiles */
