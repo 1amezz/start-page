@@ -1,4 +1,4 @@
-const { app, BrowserWindow, screen, ipcMain, systemPreferences } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, systemPreferences, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -140,6 +140,26 @@ async function pollWeather() {
   } catch (e) {}
 }
 
+/* ---- clipboard history: text only, kept in memory only (never written to disk); skips anything a password manager marks as concealed ---- */
+let clips = [], lastClip = null;
+function pollClipboard() {
+  if (!win || win.isDestroyed()) return;
+  let t = '';
+  try {
+    const f = clipboard.availableFormats();
+    if (f.some(x => /ConcealedType|TransientType/i.test(x))) return;
+    t = clipboard.readText();
+  } catch (e) { return; }
+  if (lastClip === null) { lastClip = t; if (t.trim()) { clips = [t.slice(0, 2000)]; win.webContents.send('clips', clips); } return; }
+  if (!t || !t.trim() || t === lastClip) return;
+  lastClip = t;
+  clips = [t.slice(0, 2000)].concat(clips.filter(x => x !== t.slice(0, 2000))).slice(0, 12);
+  win.webContents.send('clips', clips);
+  win.webContents.send('copied', t.slice(0, 60));
+}
+ipcMain.on('island-clip-copy', (e, i) => { const t = clips[i]; if (t == null) return; lastClip = t; clipboard.writeText(t); clips = [t].concat(clips.filter((x, j) => j !== i)); if (win && !win.isDestroyed()) win.webContents.send('clips', clips); });
+ipcMain.on('island-clip-clear', () => { clips = []; lastClip = clipboard.readText(); if (win && !win.isDestroyed()) win.webContents.send('clips', clips); });
+
 function create() {
   const W = 800, H = 270;
   const d = screen.getPrimaryDisplay();
@@ -160,9 +180,10 @@ function create() {
     const p = screen.getCursorScreenPoint(), b = win.getBounds();
     win.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y });
   }, 80);
-  win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); if (lastWx) win.webContents.send('weather', lastWx); });
+  win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); if (lastWx) win.webContents.send('weather', lastWx); win.webContents.send('clips', clips); });
   setInterval(pollBattery, 1000);
   setInterval(pollWeather, 15 * 60 * 1000); pollWeather();
+  setInterval(pollClipboard, 350);
   setInterval(pollMedia, 3000); pollMedia();
   // Spotify and Music announce every play/pause/track change: react the instant they do
   [['com.spotify.client.PlaybackStateChanged', 'Spotify'], ['com.apple.Music.playerInfo', 'Music'], ['com.apple.iTunes.playerInfo', 'Music']].forEach(([n, appName]) => {

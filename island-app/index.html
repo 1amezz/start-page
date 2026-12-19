@@ -98,6 +98,17 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 .wx .mt{overflow:hidden;white-space:nowrap}
 .wx .ma{font-size:11px;color:rgba(255,255,255,.5)}
 .mus.idle .ctl,.mus.idle .pills{opacity:.3;pointer-events:none}
+.cliprow{cursor:pointer;color:rgba(255,255,255,.85);transition:background .15s}
+.cliprow:hover{background:#222}
+.cliprow .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:rgba(255,255,255,.6)}
+.clipv{flex-direction:column;align-items:stretch;justify-content:flex-start;padding:14px 20px;gap:8px}
+.clh{display:flex;align-items:center;gap:10px}
+.clh .ttl{flex:1;font-size:13px;font-weight:700;letter-spacing:.3px}
+.clh button{border:0;border-radius:12px;padding:4px 11px;background:#232323;color:rgba(255,255,255,.8);font:600 12px inherit;font-family:inherit;cursor:pointer}
+#clList{display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.cl{padding:7px 12px;border-radius:11px;background:#171717;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:background .15s,color .15s}
+.cl:hover{background:#242424}.cl.ok{background:var(--g);color:#000}
+.clempty{color:rgba(255,255,255,.4);font-size:13px;padding:30px 0;text-align:center}
 .ctl{display:flex;justify-content:center;gap:14px}
 .ctl .btn{width:36px;height:36px}
 .done{justify-content:center;gap:10px;color:var(--g);font-size:15px}
@@ -118,7 +129,11 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 
   <div class="v bat c" id="vBat"><div class="track"><div class="fill" id="fillB" style="width:76%"></div><div class="handle" id="handleB" style="left:76%"><svg width="13" height="13" viewBox="0 0 24 24" fill="#fff" style="opacity:.8"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8L13.5 2z"/></svg><span id="handleN">76</span></div></div><span class="eta" id="etaB">~15m</span></div>
 
+  <div class="v c" id="vCopy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M16 5h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2"/></svg><span class="mid" id="copyT">Copied</span></div>
+
   <div class="v c done" id="vDone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="doneT">Time’s up</span></div>
+
+  <div class="v clipv" id="vClip"><div class="clh"><button id="clBack">‹ Back</button><span class="ttl">Clipboard</span><button id="clClear">Clear</button></div><div id="clList"></div></div>
 
   <div class="v panel" id="vPanel">
     <div class="pc" id="pcL"><div class="mus" id="pMusic" style="display:none"><div class="stat"><div class="cover lg" id="pmC">♪</div><div class="t" style="flex:1"><span class="mt" id="pmT"></span><span class="ma" id="pmA"></span></div><div class="pills lg" id="pmP" data-min="5" data-max="28"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -129,7 +144,7 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
     <div class="stat" id="pClaude" style="display:none"><img class="orb" style="width:18px;height:18px" src="orb.webp" alt=""><span class="t" id="pClaudeT">Working…</span><button class="stop" id="pStop">Stop</button></div>
   </div>
     <div class="pc" id="pcR"><div class="stat wx" id="pWx" style="display:none"><span id="wxI" style="font-size:28px;line-height:1">☀️</span><div class="t" style="flex:1"><span class="mt" id="wxT" style="font-size:20px;font-weight:700">72°</span><span class="ma" id="wxS">Sunny</span></div><span class="ma" id="wxHL" style="text-align:right;line-height:1.5">H 78°<br>L 61°</span></div>
-  <div id="pTimer" class="pc"><div class="row"><div><div class="sub">Focus</div><div class="big" id="pBig" style="margin-top:6px">25:00</div></div><span style="flex:1"></span>
+  <div class="stat cliprow" id="pClipRow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M16 5h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h2"/></svg><span class="t" id="pClipT">Clipboard · empty</span><span style="opacity:.4">›</span></div><div id="pTimer" class="pc"><div class="row"><div><div class="sub">Focus</div><div class="big" id="pBig" style="margin-top:6px">25:00</div></div><span style="flex:1"></span>
       <button class="btn" id="pReset" title="Reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       <button class="btn go" id="pGo" title="Start"><svg id="pGoI" width="16" height="16" viewBox="0 0 24 24" fill="#000"><path d="M7 4l13 8-13 8z"/></svg></button></div>
     <div class="chips" id="chips"></div>
@@ -139,12 +154,12 @@ html,body{margin:0;height:100%;background:transparent;overflow:hidden;font:600 1
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var G = '#34c759', R = '#ff453a', O = '#ff9f0a';
-var SIZES = { clock: [150, 34, 17], timer: [190, 36, 18], work: [240, 36, 18], needs: [290, 36, 18], chg: [250, 36, 18], music: [360, 46, 23], bat: [420, 88, 44], done: [260, 44, 22], panel: [420, 214, 34] };
-var VIEW = { clock: 'vClock', timer: 'vTimer', work: 'vWork', needs: 'vNeeds', chg: 'vChg', bat: 'vBat', music: 'vMusic', done: 'vDone', panel: 'vPanel' };
+var SIZES = { copy: [270, 36, 18], clip: [720, 258, 34], clock: [150, 34, 17], timer: [190, 36, 18], work: [240, 36, 18], needs: [290, 36, 18], chg: [250, 36, 18], music: [360, 46, 23], bat: [420, 88, 44], done: [260, 44, 22], panel: [420, 214, 34] };
+var VIEW = { copy: 'vCopy', clip: 'vClip', clock: 'vClock', timer: 'vTimer', work: 'vWork', needs: 'vNeeds', chg: 'vChg', bat: 'vBat', music: 'vMusic', done: 'vDone', panel: 'vPanel' };
 
 /* ---- state ---- */
 var T = { total: 1500, left: 1500, running: false, endAt: 0, finished: false };
-var wx = null, media = null, batt = null, claude = { s: 'idle', t: '' };
+var clips = [], clipView = false, wx = null, media = null, batt = null, claude = { s: 'idle', t: '' };
 var panelOpen = false, alertMode = null, alertUntil = 0, collapseT = null;
 
 function fmt(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60); return ('0' + m).slice(-2) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -188,7 +203,7 @@ var shown = null;
 function render() {
   var now = Date.now();
   if (alertMode && now > alertUntil) alertMode = null;
-  var mode = panelOpen ? 'panel' : (alertMode || compact());
+  var mode = panelOpen ? (clipView ? 'clip' : 'panel') : (alertMode || compact());
   var col = battCol(), glow = col === R ? 'rgba(255,69,58,.7)' : 'rgba(52,199,89,.65)';
   var pill = $('pill');
   pill.style.setProperty('--col', col); pill.style.setProperty('--glow', glow);
@@ -257,7 +272,7 @@ function render() {
     if (shown !== null) { pill.classList.remove('jelly'); void pill.offsetWidth; pill.classList.add('jelly'); }
     shown = key;
     $('gl').style.borderRadius = (SIZES[mode][2] + 1) + 'px';
-    var s = SIZES[mode].slice(); if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 232; } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
+    var s = SIZES[mode].slice(); if (mode === 'panel') { var two = hasM || hasW; if (two) { s[0] = 720; s[1] = 258; } } if (mode === 'clock' && hasW) s[0] = 210; pill.style.width = s[0] + 'px'; pill.style.height = s[1] + 'px'; pill.style.borderRadius = s[2] + 'px';
     for (var k in VIEW) $(VIEW[k]).classList.toggle('on', k === mode);
   }
 }
@@ -316,6 +331,24 @@ function tint(url) {
   im.src = url;
 }
 
+/* ---- clipboard ---- */
+function esc(t) { return t.replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+function renderClips() {
+  var L = $('clList');
+  if (!clips.length) { L.innerHTML = '<div class="clempty">Nothing copied yet</div>'; $('pClipT').textContent = 'Clipboard · empty'; return; }
+  L.innerHTML = clips.slice(0, 6).map(function (t, i) { return '<div class="cl" data-i="' + i + '">' + esc(t.replace(/\s+/g, ' ').slice(0, 140)) + '</div>'; }).join('');
+  $('pClipT').textContent = clips[0].replace(/\s+/g, ' ').slice(0, 44);
+}
+window.island.on('clips', function (c) { clips = c || []; renderClips(); });
+window.island.on('copied', function (t) { if (claude.s !== 'needs') { $('copyT').textContent = 'Copied · ' + t.replace(/\s+/g, ' ').slice(0, 24); flash('copy', 1600); } });
+$('pClipRow').addEventListener('click', function (e) { e.stopPropagation(); clipView = true; render(); });
+$('clBack').addEventListener('click', function (e) { e.stopPropagation(); clipView = false; render(); });
+$('clClear').addEventListener('click', function (e) { e.stopPropagation(); window.island.clipClear(); });
+$('clList').addEventListener('click', function (e) {
+  e.stopPropagation(); var el = e.target.closest('.cl'); if (!el) return;
+  window.island.clipCopy(+el.dataset.i); el.classList.add('ok'); setTimeout(function () { el.classList.remove('ok'); }, 700);
+});
+
 /* ---- weather ---- */
 function wxInfo(c, day) {
   if (c === 0) return day ? ['☀️', 'Clear'] : ['🌙', 'Clear'];
@@ -359,7 +392,7 @@ $('pReset').addEventListener('click', function (e) { e.stopPropagation(); timerR
 $('pStop').addEventListener('click', function (e) { e.stopPropagation(); window.island.stop(); panelOpen = false; render(); });
 
 function openPanel() { panelOpen = true; alertMode = null; clearTimeout(collapseT); collapseT = null; render(); }
-function closePanel() { panelOpen = false; render(); }
+function closePanel() { panelOpen = false; clipView = false; render(); }
 $('pill').addEventListener('click', function () { if (alertMode === 'done') { alertMode = null; render(); return; } panelOpen ? closePanel() : openPanel(); });
 
 /* ---- click-through everywhere except the island ---- */
@@ -392,5 +425,5 @@ window.island.on('claude', function (c) {
   render();
 });
 setInterval(tick, 500); render();
-window.__island = {setWx: function (w) { wx = w; render(); }, setMedia: function (m) { media = m; render(); },  setBatt: function (b) { batt = b; render(); }, setClaude: function (c) { claude = c; render(); }, setPanel: function (v) { panelOpen = v; render(); }, flash: flash, T: T };
+window.__island = {setClips: function (c) { clips = c; renderClips(); }, setWx: function (w) { wx = w; render(); }, setMedia: function (m) { media = m; render(); },  setBatt: function (b) { batt = b; render(); }, setClaude: function (c) { claude = c; render(); }, setPanel: function (v) { panelOpen = v; render(); }, flash: flash, T: T };
 </script></body></html>
