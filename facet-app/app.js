@@ -61,7 +61,7 @@ function setView(v) {
   view = v;
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === 'v-' + v));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  $('bottom').style.display = v === 'scan' ? 'none' : 'flex';
+  $('bottom').style.display = v === 'scan' ? 'none' : 'flex'; document.body.classList.toggle('notover', v !== 'over');
   $('catpill').firstElementChild.nextSibling.textContent = v === 'over' ? 'Category · ' + CATNAME[cat] : v === 'scan' ? 'Guided scan' : v === 'time' ? 'Timeline' : 'Coach';
   if (v === 'scan') startScan();
   renderAll();
@@ -74,69 +74,76 @@ $('tglmesh').onclick = () => { showMesh = !showMesh; $('tglmesh').classList.togg
 function renderAll() { renderOver(); renderTime(); renderCoach(); }
 
 /* ---------- overview ---------- */
-const ANCH = { L1: { lm: 234, x: 500, y: 352 }, L2: { lm: 58, x: 292, y: 484 }, R1: { lm: 473, x: 876, y: 150 }, R3: { lm: 280, x: 894, y: 450 }, LAB: { lm: 435, x: 790, y: 476 } };
-let activeAnch = [], sel = null, showThermal = true, showBeam = true, playT = null;
+const ANCH = { L1: { lm: 234, x: 468, y: 396 }, R1: { lm: 263, x: 936, y: 150 }, LAB: { lm: 435, x: 792, y: 482 } };
+let activeAnch = [], sel = null, showThermal = true, showBeam = false, playT = null, pillAt = null;
 const shown = () => (sel != null && scans[sel]) || latest();
-const ICO = { arr: '<svg viewBox="0 0 12 12"><path d="M3 9l6-6M4 3h5v5"/></svg>', pulse: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>', ruler: '<svg viewBox="0 0 24 24"><path d="M4 16L16 4l4 4L8 20z M8 12l2 2M11 9l2 2"/></svg>', eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', drop: '<svg viewBox="0 0 24 24"><path d="M12 3s6 6 6 11a6 6 0 01-12 0c0-5 6-11 6-11z"/></svg>', cfg: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>', heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/></svg>', spark: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>', face: '<svg viewBox="0 0 24 24"><path d="M12 3c4 0 7 3 7 7 0 5-3 8-7 11-4-3-7-6-7-11 0-4 3-7 7-7z"/></svg>' };
+const ICO = { arr: '<svg viewBox="0 0 12 12"><path d="M3 9l6-6M4 3h5v5"/></svg>', pulse: '<svg viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg>', ruler: '<svg viewBox="0 0 24 24"><path d="M4 16L16 4l4 4L8 20z M8 12l2 2M11 9l2 2"/></svg>', eye: '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>', drop: '<svg viewBox="0 0 24 24"><path d="M12 3s6 6 6 11a6 6 0 01-12 0c0-5 6-11 6-11z"/></svg>', cfg: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="3"/><path d="M8 10h8M8 14h5"/></svg>', heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.500-7 10-7 10z"/></svg>', face: '<svg viewBox="0 0 24 24"><path d="M12 3c4 0 7 3 7 7 0 5-3 8-7 11-4-3-7-6-7-11 0-4 3-7 7-7z"/></svg>' };
 const GICON = { symmetry: 'face', jawCheek: 'ruler', lowerThird: 'ruler', fwhr: 'ruler', chinAngle: 'ruler', canthalTilt: 'eye', eyeOpen: 'eye', eyeSpacing: 'eye', browLift: 'eye', underEye: 'drop', evenness: 'drop', redness: 'drop', browDensity: 'eye', facialHair: 'pulse' };
-const ringSvg = (p, label) => '<svg class="ring" viewBox="0 0 62 62"><circle class="t" cx="31" cy="31" r="25"/><circle class="p" cx="31" cy="31" r="25" stroke-dasharray="' + (157 * Math.max(0, Math.min(100, p)) / 100).toFixed(1) + ' 157"/><text x="31" y="38">' + label + '</text></svg>';
-function deltaChip(k) {
-  if (scans.length < 2) return '<span class="chip">first scan</span>';
+function deltaLine(k) {
+  if (scans.length < 2) return '<div class="dl">First scan</div>';
   const ch = changes(scans).find(c => c.k === k);
-  if (!ch) return '<span class="chip g">steady</span>';
+  if (!ch) return '<div class="dl g">Steady</div>';
   const t = (ch.delta > 0 ? '+' : '') + ch.delta.toFixed(CATALOG[k].dec);
-  return '<span class="chip ' + (ch.good === false ? 'w' : 'g') + '">' + (ch.dir === 'up' ? '▲ ' : '▼ ') + t + ' vs usual</span>';
+  return '<div class="dl ' + (ch.good === false ? 'w' : 'g') + '">' + (ch.dir === 'up' ? '▲ ' : '▼ ') + t + ' vs usual</div>';
 }
 function metricCard(el, k, sc) {
-  const c = CATALOG[k], v = flatten(sc)[k], txt = v == null ? '–' : v.toFixed(c.dec);
-  el.innerHTML = '<div class="lab">' + c.label + '</div>' + deltaChip(k) + '<div class="arr">' + ICO.arr + '</div><div class="un">' + (ICO[GICON[k]] || ICO.pulse) + '<span>' + (c.unit.trim() || 'index') + '</span></div><div class="val">' + txt + '<small>' + (c.unit || '') + '</small></div>';
+  const c = CATALOG[k], v = sc ? flatten(sc)[k] : null, txt = v == null ? '–' : v.toFixed(c.dec);
+  el.innerHTML = '<div class="lab">' + c.label + '</div>' + (sc ? deltaLine(k) : '<div class="dl">No scan yet</div>') + '<button class="arr" data-act="details" title="All measurements">' + ICO.arr + '</button><div class="un">' + (ICO[GICON[k]] || ICO.pulse) + '<span>' + (c.unit.trim() || 'ratio') + '</span></div><div class="val">' + txt + '<small>' + (c.unit.trim() ? c.unit : '') + '</small></div>';
   el.dataset.k = k; el.title = HINT[k] || '';
 }
 function smoothPath(p) { if (p.length < 2) return ''; let d = 'M' + p[0][0] + ',' + p[0][1]; for (let i = 1; i < p.length; i++) { const mx = (p[i - 1][0] + p[i][0]) / 2; d += ' C' + mx + ',' + p[i - 1][1] + ' ' + mx + ',' + p[i][1] + ' ' + p[i][0] + ',' + p[i][1]; } return d; }
+const typical = k => { const v = scans.map(s => flatten(s)[k]).filter(x => x != null); return v.length ? median(v).toFixed(CATALOG[k].dec) : '–'; };
+function ticks(sym, n, w) { const at = sym == null ? -1 : Math.round(((Math.max(70, Math.min(100, sym)) - 70) / 30) * (n - 1)); let tk = ''; for (let i = 0; i < n; i++) { const d = Math.abs(i - at), h = i === at ? 12 : d < 3 ? 9 : i % 4 === 0 ? 7 : 5; tk += '<line x1="' + (i * (w / n) + 1) + '" x2="' + (i * (w / n) + 1) + '" y1="12" y2="' + (12 - h) + '" stroke="' + (d < 3 ? '#fff' : 'rgba(255,255,255,.26)') + '" stroke-width="' + (i === at ? 1.8 : 1.1) + '"/>'; } return tk; }
 function renderOver() {
   const sc = shown(), keys = CATS[cat], q = sc ? sc.quality : null;
   $('empty').style.display = !sc && !loading ? 'block' : 'none';
-  $('sub').innerHTML = sc ? fdate(sc.ts) + ' · ' + ftime(sc.ts) + '<br>Scan quality ' + sc.quality.score + '/100 · ' + scans.length + (scans.length === 1 ? ' scan' : ' scans') + ' stored' : (loading ? 'Loading face model…' : loadErr ? 'Face model failed to load' : 'Ready when you are');
-  [['L1', 0], ['L2', 1], ['R1', 2], ['R3', 3]].forEach(([id, i]) => { const el = $(id); if (sc) { metricCard(el, keys[i], sc); el.style.opacity = 1; } else { el.innerHTML = '<div class="lab">' + CATALOG[keys[i]].label + '</div><div class="arr">' + ICO.arr + '</div><div class="val">–</div>'; el.style.opacity = .55; el.dataset.k = keys[i]; } });
-  // progress gauge (arc)
+  $('sub').innerHTML = sc ? fdate(sc.ts) + ' · ' + ftime(sc.ts) + '<br>' + scans.length + (scans.length === 1 ? ' scan' : ' scans') + ' stored on this Mac' : (loading ? 'Loading face model…' : loadErr ? 'Face model failed to load' : 'Ready when you are');
+  metricCard($('L1'), keys[0], sc); $('L1').classList.add('bloom'); $('L1').style.opacity = sc ? 1 : .6;
+  metricCard($('R1'), keys[1], sc); $('R1').style.opacity = sc ? 1 : .6;
+  // progress gauge
   const chs = scans.length > 1 ? changes(scans) : [], net = chs.reduce((a, c) => a + (c.good === false ? -1 : 1), 0), pos = scans.length < 2 ? .5 : Math.max(.12, Math.min(.88, .5 + net * .12));
-  const R = 78, cx = 125, cy = 96, ang = Math.PI * (1 - pos), kx = cx + R * Math.cos(ang), ky = cy - R * Math.sin(ang);
+  const R = 82, cx = 135, cy = 98, ang = Math.PI * (1 - pos), kx = cx + R * Math.cos(ang), ky = cy - R * Math.sin(ang);
   const arc = (a0, a1) => { const x0 = cx + R * Math.cos(a0), y0 = cy - R * Math.sin(a0), x1 = cx + R * Math.cos(a1), y1 = cy - R * Math.sin(a1); return 'M' + x0.toFixed(1) + ',' + y0.toFixed(1) + ' A' + R + ',' + R + ' 0 0 1 ' + x1.toFixed(1) + ',' + y1.toFixed(1); };
-  const status = !sc ? 'Waiting for a scan' : scans.length < 2 ? 'Preliminary Result' : chs.length ? chs.length + (chs.length === 1 ? ' change' : ' changes') + ' detected' : 'Holding steady';
-  $('L3').innerHTML = '<div class="rowt">' + ICO.heart + 'Progress status</div><div class="menu3">···</div>' +
-    '<div class="stats"><div>Quality<b>' + (q ? q.score + '/100' : '–') + '</b></div></div><div class="stats stats2"><div>Scans<b>' + scans.length + '</b></div></div>' +
-    '<div id="gauge"><svg viewBox="0 0 250 100" width="250" height="100" style="position:absolute;left:-5px;top:-6px"><path d="' + arc(Math.PI * .93, Math.PI * .07) + '" stroke="rgba(255,255,255,.1)" stroke-width="2.5" fill="none" stroke-dasharray="1 5"/><path d="' + arc(Math.PI * .93, ang) + '" stroke="#fff" stroke-width="2.2" fill="none"/><circle cx="' + kx.toFixed(1) + '" cy="' + ky.toFixed(1) + '" r="5" fill="#9ad9c0" stroke="rgba(255,255,255,.4)"/></svg><div class="pill">' + status + '</div><span class="gl3" style="left:0">Behind</span><span class="gl3" style="left:50%;transform:translateX(-50%)">Steady</span><span class="gl3" style="right:0">Ahead</span></div>';
-  // trend card (selected metric over scans)
+  const status = !sc ? 'Waiting for a scan' : scans.length < 2 ? 'Preliminary result' : chs.length ? chs.length + (chs.length === 1 ? ' change' : ' changes') + ' detected' : 'Holding steady';
+  $('L3').innerHTML = '<div class="rowt">' + ICO.heart + 'Progress status</div>' +
+    '<div class="stats"><div>Compared with<b>' + (scans.length > 1 ? 'Last ' + Math.min(3, scans.length - 1) : 'Nothing yet') + '</b></div></div><div class="stats stats2"><div>Scans<b>' + scans.length + '</b></div></div>' +
+    '<div id="gauge"><svg viewBox="0 0 270 110" width="190" height="77" style="position:absolute;left:3px;top:-12px"><path d="' + arc(Math.PI * .93, Math.PI * .07) + '" stroke="rgba(255,255,255,.12)" stroke-width="2.4" fill="none" stroke-dasharray="1 5"/><path d="' + arc(Math.PI * .93, ang) + '" stroke="#fff" stroke-width="2.2" fill="none"/><circle cx="' + kx.toFixed(1) + '" cy="' + ky.toFixed(1) + '" r="5" fill="#7fb8a2" stroke="rgba(255,255,255,.4)"/></svg><div class="pill">' + status + '</div><span class="gl3" style="left:0">Behind</span><span class="gl3" style="left:50%;transform:translateX(-50%)">Steady</span><span class="gl3" style="right:0">Ahead</span></div>';
+  // trend (selected metric across scans)
   const mk = metric, mc = CATALOG[mk], pts = scans.map(s => flatten(s)[mk]).filter(v => v != null);
   let wave = '';
-  if (pts.length) { const lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1, xy = pts.map((v, i) => [pts.length === 1 ? 111 : 8 + i * (206 / (pts.length - 1)), 50 - ((v - lo) / sp) * 36]); wave = '<svg class="wave" viewBox="0 0 222 62"><path d="' + (xy.length > 1 ? smoothPath(xy) : 'M0,50 L222,50') + '" fill="none"/>' + xy.map((p, i) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === xy.length - 1 ? 3.6 : 2.4) + '"/>').join('') + '</svg>'; }
+  if (pts.length) { const lo = Math.min(...pts), hi = Math.max(...pts), sp = hi - lo || 1, xy = pts.map((v, i) => [pts.length === 1 ? 111 : 8 + i * (206 / (pts.length - 1)), pts.length === 1 ? 26 : 50 - ((v - lo) / sp) * 38]); wave = '<svg class="wave" viewBox="0 0 222 64"><path d="' + (xy.length > 1 ? smoothPath(xy) : 'M0,26 L222,26') + '" fill="none"/>' + xy.map((p, i) => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (i === xy.length - 1 ? 3.8 : 2.5) + '"/>').join('') + '</svg>'; }
   const lastv = pts.length ? pts[pts.length - 1] : null, med = pts.length ? median(pts) : null;
-  $('R2').innerHTML = '<div class="rowt">' + ICO.pulse + mc.label + ' trend</div><div class="arr">' + ICO.arr + '</div>' + wave + '<div class="tri"><div>Latest<b>' + (lastv == null ? '–' : lastv.toFixed(mc.dec)) + '<small>' + mc.unit + '</small></b></div><div>Typical<b>' + (med == null ? '–' : med.toFixed(mc.dec)) + '<small>' + mc.unit + '</small></b></div><div>Scans<b>' + scans.length + '</b></div></div>';
+  $('R2').innerHTML = '<div class="rowt">' + ICO.pulse + mc.label + '</div><button class="arr" data-act="trend" title="Open timeline">' + ICO.arr + '</button>' + wave + '<div class="tri"><div>Latest<b>' + (lastv == null ? '–' : lastv.toFixed(mc.dec)) + '<small>' + mc.unit.trim() + '</small></b></div><div>Typical<b>' + (med == null ? '–' : med.toFixed(mc.dec)) + '<small>' + mc.unit.trim() + '</small></b></div><div>Scans<b>' + scans.length + '</b></div></div>';
   $('R2').dataset.k = mk;
-  // configuration toggles
+  // configuration
   const tg = (id, label, on) => '<div class="tog ' + (on ? 'on' : '') + '" data-t="' + id + '">' + label + '<i></i></div>';
-  $('R4').innerHTML = '<div class="rowt">' + ICO.cfg + 'Analytic configuration</div><div class="menu3">···</div><div style="margin-top:12px">' + tg('mesh', 'Face mesh overlay', showMesh) + tg('thermal', 'Thermal imaging', showThermal) + tg('beam', 'Scan beam', showBeam) + '</div><button class="linkbtn" id="howacc">How accurate is this?</button>';
+  $('R4').innerHTML = '<div class="rowt">' + ICO.cfg + 'Analytic configuration</div><div style="margin-top:14px">' + tg('mesh', 'Face mesh', showMesh) + tg('thermal', 'Thermal relief', showThermal) + tg('beam', 'Scan beam', showBeam) + '</div><button class="linkbtn" id="allm">All measurements</button>';
   $('R4').querySelectorAll('.tog').forEach(t => t.onclick = () => { const k = t.dataset.t; if (k === 'mesh') showMesh = !showMesh; else if (k === 'beam') showBeam = !showBeam; else { showThermal = !showThermal; } $('tglmesh').classList.toggle('on', showMesh); renderOver(); });
-  $('howacc').onclick = showInfo;
-  // ruler (symmetry)
-  const sym = sc ? sc.shape.symmetry : null, ticks = 44, at = sym == null ? -1 : Math.round(((Math.max(70, Math.min(100, sym)) - 70) / 30) * (ticks - 1));
-  let tk = ''; for (let i = 0; i < ticks; i++) { const d = Math.abs(i - at), h = i === at ? 28 : d < 4 ? 20 : i % 5 === 0 ? 14 : 9; tk += '<line x1="' + (i * 5.2 + 2) + '" x2="' + (i * 5.2 + 2) + '" y1="30" y2="' + (30 - h) + '" stroke="' + (d < 4 ? '#fff' : 'rgba(255,255,255,.28)') + '" stroke-width="' + (i === at ? 2 : 1.2) + '"/>'; }
-  $('B1').innerHTML = '<div class="rowt">' + ICO.face + 'Symmetry</div><div class="menu3">···</div><svg class="ruler" viewBox="0 0 230 30">' + tk + '</svg><div class="big">' + (sym == null ? '–' : Math.round(sym)) + '<small>%</small></div>';
-  const fs = sc ? faceShape(sc.shape) : null;
-  $('B2').innerHTML = '<div class="lab">Face shape</div><div style="font-size:19px;font-weight:400;margin-top:14px;letter-spacing:-.3px">' + (fs ? fs.name : '–') + '</div><div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></div>';
-  const qs = q ? q.score : 0;
-  $('B3').innerHTML = '<div class="big">' + (q ? qs : '–') + '</div><div class="cap">quality</div><svg class="radar" viewBox="0 0 70 70"><circle class="c" cx="35" cy="35" r="32"/><circle class="c" cx="35" cy="35" r="22"/><circle class="c" cx="35" cy="35" r="12"/><g class="sweep"><path d="M35,35 L35,3 A32,32 0 0 1 61,16 Z" fill="rgba(70,224,166,.18)"/><line x1="35" y1="35" x2="35" y2="3" stroke="#8cf5cb" stroke-width="1"/></g><circle cx="48" cy="22" r="2.2" fill="#fff"/><circle cx="26" cy="42" r="1.6" fill="#fff"/></svg>';
-  $('faceLab').innerHTML = sc ? (CATALOG[keys[4]].label + '<small>' + flatten(sc)[keys[4]].toFixed(CATALOG[keys[4]].dec) + CATALOG[keys[4]].unit + ' · typical ' + typical(keys[4]) + '</small>') : '';
+  $('allm').onclick = showDetails;
+  // floating quality ring
+  const qs = q ? q.score : 0, qlab = !q ? 'No scan' : qs >= 85 ? 'Optimal' : qs >= 70 ? 'Good' : qs >= 50 ? 'Fair' : 'Rescan advised';
+  $('qring').innerHTML = '<div class="n">' + (q ? qs : '–') + '<small>Scan quality</small></div><svg viewBox="0 0 56 56"><circle class="t" cx="28" cy="28" r="25"/><circle class="p" cx="28" cy="28" r="25" stroke-dasharray="' + (157 * qs / 100).toFixed(1) + ' 157"/><text x="28" y="31">' + qlab.split(' ')[0] + '</text></svg>';
+  // face callout
+  const k3 = keys[2]; $('faceLab').innerHTML = sc ? CATALOG[k3].label + '<small>' + flatten(sc)[k3].toFixed(CATALOG[k3].dec) + CATALOG[k3].unit + ' · typical ' + typical(k3) + CATALOG[k3].unit + '</small>' : '';
+  // instrument strip readouts
+  const sym = sc ? sc.shape.symmetry : null, fs = sc ? faceShape(sc.shape) : null;
+  $('readouts').innerHTML = '<div class="seg"><div class="k">Symmetry</div><div class="v">' + (sym == null ? '–' : Math.round(sym)) + '<small>%</small></div><svg class="rl" viewBox="0 0 112 12">' + ticks(sym, 28, 112) + '</svg></div><div class="seg"><div class="k">Face shape</div><div class="v" style="font-size:23px;letter-spacing:-.4px;margin-top:6px">' + (fs ? fs.name : '–') + '</div></div>';
   // scrubber
   const tr = $('strack'), n = scans.length; tr.innerHTML = '';
   scans.forEach((s, i) => { const d = document.createElement('i'); d.style.left = (n === 1 ? 50 : i / (n - 1) * 100) + '%'; if (shown() === s) d.className = 'on'; d.title = fdate(s.ts); d.onclick = () => { sel = i; renderOver(); }; tr.appendChild(d); });
   $('sdate').textContent = sc ? fdate(sc.ts) : ''; $('scrub').style.opacity = n ? 1 : 0;
-  document.querySelectorAll('.slot').forEach(el => el.onclick = () => { if (el.dataset.k) { metric = el.dataset.k; setView('time'); } });
-  $('R2').onclick = () => { metric = $('R2').dataset.k; setView('time'); }; $('R2').style.cursor = 'pointer';
-  activeAnch = [['L1', ANCH.L1], ['L2', ANCH.L2], ['R1', ANCH.R1], ['R3', ANCH.R3], ['LAB', ANCH.LAB]].map(([, a]) => a);
+  document.querySelectorAll('#v-over .arr').forEach(b => b.onclick = e => { e.stopPropagation(); if (b.dataset.act === 'trend') { metric = $('R2').dataset.k; setView('time'); } else showDetails(); });
+  activeAnch = [ANCH.L1, ANCH.R1, ANCH.LAB];
   prepareLayer();
 }
-const typical = k => { const v = scans.map(s => flatten(s)[k]).filter(x => x != null); return v.length ? median(v).toFixed(CATALOG[k].dec) : '–'; };
+function showDetails() {
+  const sc = shown(); if (!sc) { showSheet('<h2>All measurements</h2><p>Run a scan and every measurement appears here.</p><button class="btn" id="closesheet">Close</button>'); $('closesheet').onclick = hideSheet; return; }
+  const f = flatten(sc), groups = [['Structure', CATS.structure], ['Eyes', CATS.eyes], ['Skin & grooming', ['evenness', 'redness', 'facialHair', 'browDensity']]], seen = new Set();
+  let html = '<h2>All measurements</h2><p>Measured from your scan on ' + fdate(sc.ts) + '. These come from a flat 2D scan, so small differences can be noise. Tap one to see its history.</p>';
+  groups.forEach(([n, ks]) => { const list = [...new Set(ks)].filter(k => CATALOG[k] && !seen.has(k)); if (!list.length) return; html += '<div class="dgrp">' + n + '</div><div class="dgrid">' + list.map(k => { seen.add(k); const c = CATALOG[k], v = f[k]; return '<button class="drow" data-k="' + k + '"><span><b>' + c.label + '</b><em>' + (HINT[k] || '') + '</em></span><span class="dv">' + (v == null ? '–' : v.toFixed(c.dec)) + '<small>' + c.unit.trim() + '</small></span></button>'; }).join('') + '</div>'; });
+  html += '<button class="btn" id="closesheet">Close</button>'; showSheet(html); $('sheet').classList.add('wide'); $('closesheet').onclick = hideSheet;
+  $('sheet').querySelectorAll('.drow').forEach(b => b.onclick = () => { metric = b.dataset.k; hideSheet(); setView('time'); });
+}
 $('splay').onclick = () => { if (playT) { clearInterval(playT); playT = null; return; } if (scans.length < 2) return; sel = 0; renderOver(); playT = setInterval(() => { sel = (sel == null ? 0 : sel + 1); if (sel >= scans.length) { clearInterval(playT); playT = null; sel = null; } renderOver(); }, 1300); };
 $('srch').onclick = () => openChat(true);
 
@@ -146,7 +153,7 @@ async function prepareLayer() {
   const key = sc.id + (showThermal ? 't' : 'p'); if (key === layerKey && curLayer) return;
   const im = await img(sc.id); if (!im || shown() !== sc) return;
   const lm = lmCache[sc.id] || (lmCache[sc.id] = toLm(sc.landmarks));
-  const fr = frame(lm, sc.w, sc.h, W, H, 600, 318, 410, false);
+  const fr = frame(lm, sc.w, sc.h, W, H, 600, 362, 400, false);
   const g = layer.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
   drawFace(g, im, sc.w, sc.h, lm, fr, { fast: false, thermal: showThermal });
   curLayer = { sc, lm, fr }; layerKey = key; fadeT = performance.now();
@@ -160,7 +167,7 @@ function loop(now) {
       const a = Math.min(1, (now - fadeT) / 900);
       ctx.globalAlpha = a; ctx.drawImage(layer, 0, 0, W, H); ctx.globalAlpha = 1;
       drawOverlay(ctx, curLayer.lm, curLayer.fr, { t, srcW: curLayer.sc.w, srcH: curLayer.sc.h, anchors: a > .6 ? activeAnch : null, beam: showBeam, meshA: showMesh ? .13 : 0, mesh: showMesh });
-      const p = Math.min(100, Math.round(((now - fadeT) / 2200) * 100)), el = $('scanpct'); el.textContent = p < 100 ? 'Analyzing ' + p + '%' : 'Scan complete'; el.style.opacity = (now - fadeT) < 4200 ? 1 : 0; $('faceLab').style.opacity = a > .8 ? 1 : 0;
+      const p = Math.min(100, Math.round(((now - fadeT) / 2200) * 100)), el = $('scanpct'); el.textContent = p < 100 ? 'Analyzing ' + p + '%' : 'Scan quality ' + curLayer.sc.quality.score + '%'; el.style.opacity = a > .6 ? 1 : 0; $('faceLab').style.opacity = a > .8 ? 1 : 0;
     } else drawIdle(ctx, W, H, t);
   } else if (view === 'scan') drawScan(t, now);
   requestAnimationFrame(loop);
@@ -325,7 +332,7 @@ function renderCoach() {
 }
 
 /* ---------- sheets ---------- */
-function showSheet(html) { $('sheet').innerHTML = html; $('modal').hidden = false; }
+function showSheet(html) { $('sheet').classList.remove('wide'); $('sheet').innerHTML = html; $('modal').hidden = false; }
 function hideSheet() { $('modal').hidden = true; }
 $('modal').onclick = e => { if (e.target.id === 'modal') hideSheet(); };
 function showInfo() { showSheet('<h2>How accurate is this?</h2><p><b>Be realistic about what it can see.</b> Facet reads 478 points on your face from a flat camera. Lighting, angle and expression move the numbers more than your face actually changes, so Facet only calls something a change when it is bigger than normal scan-to-scan wobble.</p><p><b>Bone structure</b> does not change noticeably week to week in adults. What you can really track and improve: skin, under-eye area, brows, facial hair, hair, posture, and body composition (which changes how jaw and cheeks show).</p><p><b>For clean comparisons:</b> same spot, same light (a window in front of you), same time of day, relaxed face.</p><p><b>There is deliberately no looks score.</b> Rating a face with a number is not meaningful, and it is easy for it to feel worse than it is.</p><button class="btn" id="closesheet">Got it</button>'); $('closesheet').onclick = hideSheet; }

@@ -1,5 +1,6 @@
 // Draws the teal "telemetry" look: aligned duotone face, mesh, crosshair, corner boxes, scan beam.
 import { toPoints } from './metrics.js';
+import { drawRelief } from './relief.js';
 
 let FL = null; export const setFaceLandmarker = c => { FL = c; };
 const off = document.createElement('canvas');
@@ -14,6 +15,7 @@ export function frame(lm, srcW, srcH, W, H, cx, cy, faceH, mirror) {
 }
 
 export function drawFace(ctx, src, srcW, srcH, lm, fr, o = {}) {
+  if (!o.fast && o.thermal !== false && o.relief !== false) { drawRelief(ctx, src, srcW, srcH, lm, fr, o); return; }
   const { W, H, cx, cy } = fr; const t = o.t || 0;
   const q = o.fast ? 1 : 2; off.width = W * q; off.height = H * q; const g = off.getContext('2d'); g.setTransform(q, 0, 0, q, 0, 0); g.clearRect(0, 0, W, H);
   // 1. aligned, tinted image
@@ -50,14 +52,20 @@ export function drawOverlay(ctx, lm, fr, o = {}) {
   const e1 = pts[468], e2 = pts[473], dx = e2.x - e1.x, dy = e2.y - e1.y;
   ctx.beginPath(); ctx.moveTo(e1.x - dx * 1.6, e1.y - dy * 1.6); ctx.lineTo(e2.x + dx * 1.6, e2.y + dy * 1.6); ctx.stroke(); ctx.setLineDash([]);
   // corner-bracket boxes on key regions
-  const box = (i, r, label) => {
-    const p = pts[i]; ctx.strokeStyle = 'rgba(190,255,235,.85)'; ctx.lineWidth = 1; const l = r * .38;
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.moveTo(p.x + sx * r, p.y + sy * (r - l)); ctx.lineTo(p.x + sx * r, p.y + sy * r); ctx.lineTo(p.x + sx * (r - l), p.y + sy * r); ctx.stroke(); });
-    ctx.fillStyle = '#d9fff3'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 7); ctx.fill();
-  };
-  const fh = { x: 0 }; const sc = fr.s * (o.srcH * 0.0);
+  const box = (i, r) => { const p = pts[i]; ctx.strokeStyle = 'rgba(225,255,240,.8)'; ctx.lineWidth = 1; ctx.setLineDash([1.4, 2.6]); ctx.strokeRect(p.x - r, p.y - r, r * 2, r * 2); ctx.setLineDash([]); };
+  const dot = (p, a = .9) => { ctx.fillStyle = 'rgba(235,255,245,' + a + ')'; ctx.beginPath(); ctx.arc(p.x, p.y, 1.7, 0, 7); ctx.fill(); };
   const fw = Math.hypot(pts[234].x - pts[454].x, pts[234].y - pts[454].y);
-  box(50, fw * .07); box(280, fw * .07); box(10, fw * .06); box(468, fw * .045); box(473, fw * .045); box(172, fw * .06); box(397, fw * .06);
+  if (o.guides !== false) {
+    // forehead markers meeting at the glabella, like the reference
+    box(54, fw * .045); box(284, fw * .045); box(172, fw * .05); box(397, fw * .05);
+    ctx.strokeStyle = 'rgba(225,255,240,.65)'; ctx.lineWidth = 1;
+    [54, 284].forEach(i => { ctx.beginPath(); ctx.moveTo(pts[i].x, pts[i].y); ctx.lineTo(pts[168].x, pts[168].y + fw * .04); ctx.stroke(); }); dot({ x: pts[168].x, y: pts[168].y + fw * .04 });
+    // fine dot grid over the right cheek
+    const c = pts[280], gs = fw * .2; ctx.fillStyle = 'rgba(225,255,240,.34)';
+    for (let gx = 0; gx < 14; gx++) for (let gy = 0; gy < 12; gy++) { ctx.beginPath(); ctx.arc(c.x - gs * .4 + gx * gs / 13, c.y - gs * .2 + gy * gs / 11, .8, 0, 7); ctx.fill(); }
+    // two ring nodes
+    [[234, 0], [454, 0]].forEach(([i]) => { const p = pts[i]; ctx.strokeStyle = 'rgba(225,255,240,.7)'; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, 7); ctx.stroke(); dot(p); });
+  }
   // anchors -> cards
   if (o.anchors) { ctx.strokeStyle = 'rgba(190,255,235,.4)'; ctx.lineWidth = 1; for (const a of o.anchors) { const p = pts[a.lm]; if (!p) continue; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(a.x, a.y); ctx.stroke(); ctx.fillStyle = '#d9fff3'; ctx.beginPath(); ctx.arc(a.x, a.y, 2.2, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(190,255,235,.6)'; ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, 7); ctx.stroke(); ctx.strokeStyle = 'rgba(190,255,235,.4)'; } }
   // scan beam
