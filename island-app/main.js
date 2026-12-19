@@ -21,6 +21,7 @@ function readState() {
   } catch (e) { return { s: 'idle', t: '' }; }
 }
 
+let lastAc = null, plugAt = 0;
 function pollBattery() {
   execFile('pmset', ['-g', 'batt'], (err, out) => {
     if (err || !win || win.isDestroyed()) return;
@@ -29,7 +30,12 @@ function pollBattery() {
     if (!m) return;                                    // desktop Mac with no battery
     const pct = parseInt(m[1], 10), word = m[2].trim();
     const mins = m[3] !== undefined ? parseInt(m[3], 10) * 60 + parseInt(m[4], 10) : null;
-    win.webContents.send('battery', { pct, ac, charging: ac && /^charging|finishing/.test(word) || /finishing charge/.test(out), full: ac && /charged/.test(word), mins });
+    if (lastAc === false && ac) plugAt = Date.now();
+    lastAc = ac;
+    const full = ac && /^charged/.test(word);
+    // macOS says "not charging" for a few seconds after the cable goes in; call it charging straight away
+    const charging = !full && ac && (/^charging|finishing/.test(word) || /finishing charge/.test(out) || Date.now() - plugAt < 25000);
+    win.webContents.send('battery', { pct, ac, charging, full, mins });
   });
 }
 
@@ -54,7 +60,7 @@ function create() {
     win.webContents.send('cursor', { x: p.x - b.x, y: p.y - b.y });
   }, 80);
   win.webContents.on('did-finish-load', () => { win.webContents.send('claude', readState()); pollBattery(); });
-  setInterval(pollBattery, 8000);
+  setInterval(pollBattery, 1000);
   fs.watchFile(STATE, { interval: 400 }, () => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); });
   setInterval(() => { if (!win.isDestroyed()) win.webContents.send('claude', readState()); }, 30000);   // lets stale states expire
 }
