@@ -2,6 +2,7 @@ import { FaceLandmarker, FilesetResolver } from './vendor/vision_bundle.mjs';
 import { shapeMetrics, skinMetrics, scanQuality, poseFromMatrix, poseFromLandmarks, faceShape, median, CATALOG, fmt } from './metrics.js';
 import { frame, drawFace, drawOverlay, drawIdle, alignedCanvas, setFaceLandmarker } from './render.js';
 import { insights, changes, changeText, flatten } from './coach.js';
+import { answer, aiContext, describe } from './profile.js';
 
 const $ = id => document.getElementById(id), W = 1200, H = 740, DPR = 2;
 const api = window.facet || {};
@@ -298,7 +299,29 @@ function hideSheet() { $('modal').hidden = true; }
 $('modal').onclick = e => { if (e.target.id === 'modal') hideSheet(); };
 function showInfo() { showSheet('<h2>How accurate is this?</h2><p><b>Be realistic about what it can see.</b> Facet reads 478 points on your face from a flat camera. Lighting, angle and expression move the numbers more than your face actually changes, so Facet only calls something a change when it is bigger than normal scan-to-scan wobble.</p><p><b>Bone structure</b> does not change noticeably week to week in adults. What you can really track and improve: skin, under-eye area, brows, facial hair, hair, posture, and body composition (which changes how jaw and cheeks show).</p><p><b>For clean comparisons:</b> same spot, same light (a window in front of you), same time of day, relaxed face.</p><p><b>There is deliberately no looks score.</b> Rating a face with a number is not meaningful, and it is easy for it to feel worse than it is.</p><button class="btn" id="closesheet">Got it</button>'); $('closesheet').onclick = hideSheet; }
 $('tglinfo').onclick = showInfo;
-$('gear').onclick = () => { showSheet('<h2>Privacy & data</h2><p>Your photos and measurements are stored only in this app\'s folder on this Mac. Nothing is uploaded. The camera turns off the moment a scan ends.</p><p>' + scans.length + ' scan' + (scans.length === 1 ? '' : 's') + ' stored.</p><button class="btn danger" id="wipe">Delete all my data</button><button class="btn" id="closesheet">Close</button>'); $('closesheet').onclick = hideSheet; $('wipe').onclick = () => { showSheet('<h2>Delete everything?</h2><p>All scans, photos and measurements will be removed from this Mac. This cannot be undone.</p><button class="btn danger" id="yes">Yes, delete all</button><button class="btn" id="no">Cancel</button>'); $('no').onclick = hideSheet; $('yes').onclick = async () => { await api.wipe(); hideSheet(); imgs = {}; lmCache = {}; await refresh(true); }; }; };
+$('gear').onclick = () => { showSheet('<h2>Privacy & data</h2><p>Your photos and measurements are stored only in this app\'s folder on this Mac. Nothing is uploaded. The camera turns off the moment a scan ends.</p><p>' + scans.length + ' scan' + (scans.length === 1 ? '' : 's') + ' stored.</p><p><b>Optional: smarter chat with Claude.</b> Paste your own Anthropic API key and the chat answers with Claude, sending only your measurement numbers and your question, never photos. The key is stored encrypted on this Mac. ' + (hasKey ? 'A key is saved.' : 'No key saved, so chat runs privately on this Mac.') + '</p><input id="keyin" type="password" placeholder="sk-ant-…"><button class="btn" id="savekey">' + (hasKey ? 'Replace key' : 'Save key') + '</button>' + (hasKey ? '<button class="btn" id="clearkey">Remove key</button>' : '') + '<br><button class="btn danger" id="wipe">Delete all my data</button><button class="btn" id="closesheet">Close</button>'); $('closesheet').onclick = hideSheet; $('savekey').onclick = async () => { const ok = await api.aiSetKey($('keyin').value); await refreshKey(); showSheet('<h2>' + (ok ? 'Key saved' : 'Not saved') + '</h2><p>' + (ok ? 'Chat now uses Claude. Only measurement numbers and your questions are sent.' : 'Enter a key first (and encryption must be available on this Mac).') + '</p><button class="btn" id="closesheet">OK</button>'); $('closesheet').onclick = hideSheet; }; if ($('clearkey')) $('clearkey').onclick = async () => { await api.aiSetKey(''); await refreshKey(); hideSheet(); }; $('wipe').onclick = () => { showSheet('<h2>Delete everything?</h2><p>All scans, photos and measurements will be removed from this Mac. This cannot be undone.</p><button class="btn danger" id="yes">Yes, delete all</button><button class="btn" id="no">Cancel</button>'); $('no').onclick = hideSheet; $('yes').onclick = async () => { await api.wipe(); hideSheet(); imgs = {}; lmCache = {}; await refresh(true); }; }; };
+
+/* ---------- chat ---------- */
+let chatHist = [], hasKey = false, chatBusy = false;
+const CHIPS = ['What\'s my eye shape?', 'Do I have hunter eyes?', 'Are my cheekbones prominent?', 'How\'s my jawline?', 'What should I work on?', 'What stands out about me?'];
+function addMsg(role, html) { const d = document.createElement('div'); d.className = 'm ' + (role === 'user' ? 'u' : 'a'); if (role === 'user') d.textContent = html; else d.innerHTML = html; $('msgs').appendChild(d); $('msgs').scrollTop = 1e9; return d; }
+function chatMode() { $('chatmode').textContent = hasKey ? 'Claude · sends numbers, never photos' : 'Private · on this Mac'; }
+function openChat(on) { const c = $('chat'); const v = on == null ? !c.classList.contains('on') : on; c.classList.toggle('on', v); $('tglchat').classList.toggle('on', v); if (v) { setTimeout(() => $('cin').focus(), 300); if (!$('msgs').children.length) addMsg('assistant', scans.length ? 'Hey. Ask me about your <b>eye shape</b>, <b>cheekbones</b>, <b>jaw</b>, <b>face shape</b>, <b>brows</b> or <b>skin</b>, based on your latest scans.' : 'Hey. Run a scan first, then I can tell you your eye shape, cheekbone prominence, jaw and more.'); } }
+$('tglchat').onclick = () => openChat(); $('chatx').onclick = () => openChat(false);
+$('chips').innerHTML = CHIPS.map(c => '<button type="button">' + c + '</button>').join('');
+$('chips').querySelectorAll('button').forEach(b => b.onclick = () => ask(b.textContent));
+$('cform').onsubmit = e => { e.preventDefault(); const v = $('cin').value.trim(); if (v) { $('cin').value = ''; ask(v); } };
+async function ask(q) {
+  if (chatBusy) return; chatBusy = true; addMsg('user', q); chatHist.push({ role: 'user', content: q });
+  const wait = addMsg('assistant', '…');
+  let out = null;
+  if (hasKey && scans.length) { const r = await api.aiAsk(chatHist, aiContext(scans)); if (r && r.text) out = r.text.replace(/</g, '&lt;'); else if (r && r.error) { wait.innerHTML = '<i>Claude is unavailable (' + String(r.error).replace(/</g, '&lt;') + '). Answering privately instead.</i><br><br>'; } }
+  if (out == null) { const base = answer(q, scans); wait.innerHTML = (wait.innerHTML === '…' ? '' : wait.innerHTML) + base; chatHist.push({ role: 'assistant', content: base.replace(/<[^>]+>/g, '') }); }
+  else { wait.innerHTML = out.replace(/\n/g, '<br>'); chatHist.push({ role: 'assistant', content: out }); }
+  $('msgs').scrollTop = 1e9; chatBusy = false;
+}
+async function refreshKey() { hasKey = api.aiHasKey ? await api.aiHasKey() : false; chatMode(); }
+refreshKey();
 
 /* ---------- go ---------- */
 if (api.listScans) refresh(true); else renderAll();

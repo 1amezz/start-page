@@ -1,4 +1,4 @@
-const { app, BrowserWindow, protocol, ipcMain, session, systemPreferences, Menu, shell } = require('electron');
+const { app, BrowserWindow, protocol, ipcMain, session, systemPreferences, Menu, shell, safeStorage } = require('electron');
 const fs = require('fs'), path = require('path');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'facet', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } }]);
@@ -78,3 +78,20 @@ ipcMain.handle('scan:delete', (e, id) => {
 ipcMain.handle('scan:wipe', () => { for (const f of fs.readdirSync(SCANS)) { try { fs.unlinkSync(path.join(SCANS, f)); } catch (e) {} } return true; });
 ipcMain.handle('settings:get', () => readJSON(path.join(DATA, 'settings.json'), {}));
 ipcMain.handle('settings:set', (e, s) => { fs.writeFileSync(path.join(DATA, 'settings.json'), JSON.stringify(s)); return true; });
+
+/* ---- optional Claude mode: your own API key, stored encrypted on this Mac; only measurements + your question are sent, never photos ---- */
+const KEYF = () => path.join(DATA, 'claude.key');
+const getKey = () => { try { const b = fs.readFileSync(KEYF()); return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(b) : ''; } catch (e) { return ''; } };
+ipcMain.handle('ai:haskey', () => !!getKey());
+ipcMain.handle('ai:setkey', (e, k) => { k = String(k || '').trim(); if (!k) { try { fs.unlinkSync(KEYF()); } catch (er) {} return false; } if (!safeStorage.isEncryptionAvailable()) return false; fs.writeFileSync(KEYF(), safeStorage.encryptString(k)); return true; });
+const SYSTEM = `You are Facet, a warm, direct looks-and-grooming coach inside a private face-tracking app. You only know the measurements JSON provided (from a front-facing webcam scan). Answer questions about eye shape (almond, round, hooded, hunter-leaning), cheekbones, jaw, nose, face shape, brows, skin and grooming. Be specific, concrete and honest. Rules: never give a looks rating or score; do not claim bone structure changes in adults and never recommend bone smashing, mewing as proven, DIY procedures, steroids, or unregulated drugs; for medical/cosmetic procedures say to consult a dermatologist, orthodontist or surgeon; note that numbers come from a flat 2D scan and can be noisy; keep answers under 180 words, plain text, short bullets when useful.`;
+ipcMain.handle('ai:ask', async (e, history, context) => {
+  const key = getKey(); if (!key) return { error: 'No Claude key saved.' };
+  try {
+    const msgs = (Array.isArray(history) ? history : []).slice(-10).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content).slice(0, 2000) }));
+    const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' }, body: JSON.stringify({ model: 'claude-sonnet-5-5', max_tokens: 600, system: SYSTEM + '\n\nUser measurements (JSON): ' + String(context || '{}').slice(0, 4000), messages: msgs }) });
+    const j = await r.json();
+    if (!r.ok) return { error: (j.error && j.error.message) || ('Error ' + r.status) };
+    return { text: (j.content || []).map(c => c.text || '').join('') };
+  } catch (err) { return { error: 'Could not reach Claude: ' + err.message }; }
+});
