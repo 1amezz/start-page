@@ -1,0 +1,8 @@
+{
+  "name": "start-dock",
+  "productName": "GlassDock",
+  "version": "1.0.0",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "pack": "electron-packager . GlassDock --overwrite --out=dist" },
+  "devDependencies": { "@electron/packager": "^20.3.1", "electron": "^45.8.1" }
+}
