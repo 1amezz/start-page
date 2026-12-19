@@ -204,8 +204,8 @@ function createWindow() {
       const c = JSON.parse(fs.readFileSync(CMD_F, 'utf8')); if (!c || c.ts <= lastCmd) return; lastCmd = c.ts;
       if (!mTab || !mTab.view || mTab.view.webContents.isDestroyed()) return;
       const js = { playpause: "(()=>{const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(v){v.paused?v.play():v.pause()}})()",
-        next: "(()=>{const b=document.querySelector('.ytp-next-button');if(b)b.click()})()",
-        prev: "(()=>{const b=document.querySelector('.ytp-prev-button');const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(b&&getComputedStyle(b).display!=='none'&&!b.hasAttribute('aria-disabled'))b.click();else if(v)v.currentTime=0})()" }[c.cmd];
+        next: "(()=>{const b=document.querySelector('.ytp-next-button');if(b&&getComputedStyle(b).display!=='none'){b.click();return}const a=document.querySelector('ytd-compact-video-renderer a#thumbnail, ytd-compact-video-renderer a.yt-simple-endpoint, yt-lockup-view-model a');if(a)a.click()})()",
+        prev: "(()=>{const b=document.querySelector('.ytp-prev-button');const v=[...document.querySelectorAll('video')].find(x=>x.duration>5);if(b&&getComputedStyle(b).display!=='none'&&!b.hasAttribute('aria-disabled')){b.click();return}if(v&&v.currentTime>4){v.currentTime=0;return}history.back()})()" }[c.cmd];
       if (js) mTab.view.webContents.executeJavaScript(js).catch(() => {});
     } catch (e) {}
   });
