@@ -28,26 +28,22 @@ html,body{width:100%;height:100%;overflow:hidden;background:transparent;font:500
 @keyframes pop{40%{transform:translateY(-14px) scale(1.2)}}
 
 /* ---- Lens look ---- */
-body.lens-style #pill{height:90px;padding:0 16px;background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.25)}
+body.lens-style #pill{height:62px;padding:0 12px;background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.4),0 4px 10px rgba(0,0,0,.25)}
 body.lens-style #pill::before{display:none}
-body.lens-style #search{width:90px;height:90px;background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.4)}
-body.lens-style .it{width:66px;height:90px}
-body.lens-style .it img,body.lens-style .it .gh{width:40px;height:40px;filter:grayscale(1) brightness(.75);opacity:.55;transition:opacity .2s}
+body.lens-style #search{width:62px;height:62px;background:#0b0b0c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.4)}
+body.lens-style .it{width:48px;height:62px}
+body.lens-style .it img,body.lens-style .it .gh{width:30px;height:30px;filter:grayscale(1) brightness(.75);opacity:.55;transition:opacity .2s}
 body.lens-style .it .gh{background:none;box-shadow:none}
 body.lens-style .it.hid img,body.lens-style .it.hid .gh{opacity:0}
 body.lens-style #tip{display:none}
-#lim,#llab,#lens::before,#lens::after,#lgh{display:none}
-body.lens-style #lens{top:12px;height:66px;width:78px;border-radius:24px;
+#lim,#llab,#lgh{display:none}
+body.lens-style #lens{top:6px;height:50px;width:64px;border-radius:18px;
  background:radial-gradient(90% 80% at 50% 50%,rgba(8,8,9,.98),rgba(12,12,14,.95));
  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32),inset 0 0 22px rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.45);backdrop-filter:blur(10px) brightness(1.1)}
-body.lens-style #lens::before,body.lens-style #lens::after{display:block;content:"";position:absolute;left:10px;right:10px;height:20px;border-radius:50%;
- background:linear-gradient(180deg,rgba(215,230,255,.75),rgba(170,190,225,.25));filter:blur(.6px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
-body.lens-style #lens::before{top:1px;border-radius:18px 18px 50% 50%/18px 18px 100% 100%;height:8px}
-body.lens-style #lens::after{bottom:1px;border-radius:50% 50% 18px 18px/100% 100% 18px 18px;height:8px}
-body.lens-style #lim,body.lens-style #lgh{display:block;position:absolute;left:50%;top:9px;width:26px;height:26px;margin-left:-13px;z-index:2}
-body.lens-style #lgh{border-radius:11px;background:linear-gradient(180deg,#2b2f36,#0e1014);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);align-items:center;justify-content:center}
-body.lens-style #lgh svg{width:17px;height:17px}
-body.lens-style #llab{display:block;position:absolute;left:0;right:0;top:38px;text-align:center;font-size:11px;font-weight:500;z-index:2;white-space:nowrap}
+body.lens-style #lim,body.lens-style #lgh{display:block;position:absolute;left:50%;top:6px;width:22px;height:22px;margin-left:-11px;z-index:2}
+body.lens-style #lgh{border-radius:6px;background:linear-gradient(180deg,#2b2f36,#0e1014);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);align-items:center;justify-content:center}
+body.lens-style #lgh svg{width:14px;height:14px}
+body.lens-style #llab{display:block;position:absolute;left:0;right:0;top:31px;text-align:center;font-size:9.5px;font-weight:500;z-index:2;white-space:nowrap}
 </style></head><body>
 <div id="tip"></div>
 <div id="row"><div id="pill"><div id="lens"><img id="lim"><div id="lgh"></div><div id="llab"></div></div></div>
@@ -83,7 +79,7 @@ function frame(){
   if(tx!==null){
     if(lx===null||!lens.classList.contains('on'))lx=tx; else lx+=(tx-lx)*.2;
     lens.classList.add('on');tip.classList.add('on');
-    lens.style.left=(lx-pr.left-(style==='lens'?39:33))+'px';
+    lens.style.left=(lx-pr.left-(style==='lens'?32:33))+'px';
     tip.style.left=lx+'px';tip.textContent=els[act].label;
   }else{lens.classList.remove('on');tip.classList.remove('on')}
   if(style==='lens'){
